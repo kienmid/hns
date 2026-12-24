@@ -1,0 +1,2642 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Quản lý Hội viên - Hội Nhạc sĩ Việt Nam</title>
+  <style>
+    :root {
+      --primary: #7A1C1C;
+      --primary-dark: #591212;
+      --primary-light: #FDF2F2;
+      --gold: #B45309;
+      --gold-bg: #FEF3C7;
+      --bg: #F1F5F9;
+      --surface: #FFFFFF;
+      --text: #0F172A;
+      --text-muted: #475569;
+      --border: #CBD5E1;
+      --success: #15803D;
+      --success-bg: #DCFCE7;
+      --warning: #B45309;
+      --warning-bg: #FEF3C7;
+      --danger: #B91C1C;
+      --danger-bg: #FEE2E2;
+      --info: #1D4ED8;
+      --info-bg: #DBEAFE;
+      --slate: #334155;
+      --slate-bg: #E2E8F0;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #loadingOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(2px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      gap: 12px;
+    }
+
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border: 4px solid #E2E8F0;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      left: 20px;
+      max-width: 460px;
+      margin: 0 auto;
+      background: #1E293B;
+      color: #FFFFFF;
+      padding: 13px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      display: none;
+      z-index: 10000;
+      text-align: center;
+    }
+
+    #toast.success { background: #14532D; border-left: 5px solid #22C55E; }
+    #toast.error { background: #7F1D1D; border-left: 5px solid #EF4444; }
+
+    #loginScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: linear-gradient(145deg, #591212 0%, #7A1C1C 55%, #991B1B 100%);
+    }
+
+    .login-card {
+      background: var(--surface);
+      width: 100%;
+      max-width: 450px;
+      border-radius: 16px;
+      padding: 26px 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.28);
+    }
+
+    .login-brand { text-align: center; margin-bottom: 20px; }
+
+    .login-emblem {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: var(--primary-light);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      border: 1px solid #FECACA;
+    }
+
+    .login-brand h1 {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .login-brand p { font-size: 13.5px; color: var(--text-muted); margin-top: 3px; }
+
+    .zalo-alert {
+      display: none;
+      background: #EFF6FF;
+      border: 1px solid #93C5FD;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      color: #1E3A8A;
+    }
+
+    .form-group { margin-bottom: 14px; }
+
+    .form-group label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #1E293B;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14.5px;
+      color: var(--text);
+      background: #FFFFFF;
+      transition: border-color 0.15s;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(122, 28, 28, 0.12);
+    }
+
+    .form-control:disabled {
+      background: #F1F5F9;
+      color: #64748B;
+      cursor: not-allowed;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn-block { width: 100%; padding: 12px; font-size: 15px; }
+    .btn-primary { background: var(--primary); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: #FFFFFF; color: var(--text); border: 1.5px solid var(--border); }
+    .btn-outline:hover { background: #F8FAFC; border-color: #94A3B8; }
+    .btn-gold { background: #B45309; color: #FFFFFF; }
+    .btn-gold:hover { background: #92400E; }
+    .btn-danger { background: var(--danger); color: #FFFFFF; }
+    .btn-danger:hover { background: #991B1B; }
+    .btn-sm { padding: 6px 11px; font-size: 13px; border-radius: 8px; }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      text-align: center;
+      margin: 16px 0;
+      color: #64748B;
+      font-size: 12.5px;
+    }
+
+    .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid #E2E8F0; }
+    .divider span { padding: 0 10px; }
+
+    .login-hint {
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: #F8FAFC;
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      border: 1px solid #E2E8F0;
+    }
+
+    #appScreen { display: none; padding-bottom: 40px; }
+
+    .topbar {
+      background: var(--primary);
+      color: #FFFFFF;
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title { display: flex; align-items: center; gap: 10px; }
+    .brand-title h2 { font-size: 16.5px; font-weight: 700; line-height: 1.25; }
+    .brand-title small { display: block; font-size: 12px; opacity: 0.88; }
+
+    .user-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .role-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.18);
+      color: #FEF3C7;
+      border: 1px solid rgba(254, 243, 199, 0.4);
+    }
+
+    .btn-logout {
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .container { max-width: 1380px; margin: 16px auto; padding: 0 14px; }
+
+    .role-banner {
+      background: #FFFFFF;
+      border-left: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .kpi-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid #E2E8F0;
+    }
+
+    .kpi-label { font-size: 12.5px; color: var(--text-muted); font-weight: 600; }
+    .kpi-value { font-size: 24px; font-weight: 800; color: var(--primary); margin-top: 4px; }
+    .kpi-sub { font-size: 12px; color: #64748B; margin-top: 2px; }
+
+    .toolbar-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      border: 1px solid #E2E8F0;
+      margin-bottom: 14px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .action-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: 2fr 1.35fr 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 1024px) { .filters-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { .filters-grid { grid-template-columns: 1fr; } }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-paid { background: var(--success-bg); color: var(--success); }
+    .badge-unpaid { background: var(--danger-bg); color: var(--danger); }
+    .badge-exempt { background: var(--info-bg); color: var(--info); }
+    .badge-branch { background: #F1F5F9; color: #334155; border: 1px solid #CBD5E1; }
+    .badge-award { background: var(--gold-bg); color: var(--gold); }
+    .badge-self { background: #FEF2F2; color: #7A1C1C; border: 1px solid #FECACA; }
+
+    .badge-st-work { background: #DBEAFE; color: #1E40AF; }
+    .badge-st-active { background: #DCFCE7; color: #166534; }
+    .badge-st-retired { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
+    .badge-st-deceased { background: #E2E8F0; color: #1E293B; }
+
+    .fee-quick-select {
+      padding: 4px 7px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1.5px solid #CBD5E1;
+      cursor: pointer;
+    }
+    .fee-quick-select.paid { background: #DCFCE7; color: #15803D; border-color: #86EFAC; }
+    .fee-quick-select.unpaid { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+    .fee-quick-select.exempt { background: #DBEAFE; color: #1D4ED8; border-color: #93C5FD; }
+
+    .table-wrap {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid #E2E8F0;
+      overflow-x: auto;
+    }
+
+    table { width: 100%; border-collapse: collapse; min-width: 1160px; }
+
+    th {
+      background: #F8FAFC;
+      color: #1E293B;
+      font-weight: 700;
+      font-size: 13px;
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 2px solid #E2E8F0;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #F1F5F9;
+      font-size: 14px;
+      vertical-align: middle;
+    }
+
+    tr:hover td { background: #FAFAFA; }
+    tr.own-row td { background: #FFFDF7; }
+
+    .phone-link { color: #0369A1; text-decoration: none; font-weight: 600; }
+
+    .mobile-list { display: none; flex-direction: column; gap: 10px; }
+
+    .member-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      border: 1px solid #E2E8F0;
+    }
+
+    .member-card.own-card {
+      border: 1.5px solid #D97706;
+      background: #FFFDF7;
+    }
+
+    .mc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .mc-name { font-size: 16px; font-weight: 700; color: var(--text); }
+    .mc-meta { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+
+    .mc-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid #F1F5F9;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 768px) {
+      .table-wrap { display: none; }
+      .mobile-list { display: flex; }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 1000;
+      overflow: hidden;
+    }
+
+    .modal {
+      background: var(--surface);
+      width: 100%;
+      max-width: 680px;
+      border-radius: 16px;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+      max-height: 90vh;
+      max-height: calc(100dvh - 24px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      background: var(--primary);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .modal-header h3 { font-size: 16.5px; font-weight: 700; }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: #FFFFFF;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    #memberForm {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      background: #F8FAFC;
+      border-top: 1px solid #E2E8F0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+    .full-span { grid-column: 1 / -1; }
+
+    .self-edit-note {
+      background: #FEF3C7;
+      border: 1px solid #F59E0B;
+      color: #92400E;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .detail-row {
+      display: flex;
+      padding: 8px 0;
+      border-bottom: 1px solid #F1F5F9;
+      font-size: 14px;
+    }
+
+    .detail-label { width: 165px; flex-shrink: 0; font-weight: 600; color: var(--text-muted); }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px dashed #CBD5E1;
+    }
+
+    .qr-modal-box {
+      background: #FFFFFF;
+      width: 100%;
+      max-width: 540px;
+      border-radius: 16px;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.28);
+      max-height: 92vh;
+      max-height: calc(100dvh - 20px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .qr-card-info {
+      background: #FDF2F2;
+      border: 1.5px solid #FECACA;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .qr-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px dashed #F3D1D1;
+      font-size: 13.5px;
+    }
+    .qr-row:last-child { border-bottom: none; }
+    .qr-canvas-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #FFFFFF;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 14px;
+      margin: 10px 0 12px;
+    }
+    .zalo-preview-box {
+      background: #EFF6FF;
+      border: 1px solid #93C5FD;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #1E3A8A;
+      margin-top: 10px;
+      white-space: pre-wrap;
+    }
+
+    .longevity-modal-box {
+      background: #FFFFFF;
+      width: 100%;
+      max-width: 960px;
+      border-radius: 16px;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.28);
+      max-height: 92vh;
+      max-height: calc(100dvh - 20px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .longevity-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 768px) {
+      .longevity-stats-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .l-stat-card {
+      background: #F8FAFC;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 9px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .l-stat-card:hover { border-color: var(--primary); }
+    .l-stat-card.active {
+      background: #FDF2F2;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(122, 28, 28, 0.12);
+    }
+    .l-stat-label { font-size: 12px; font-weight: 600; color: #475569; }
+    .l-stat-num { font-size: 20px; font-weight: 800; color: var(--primary); margin-top: 2px; }
+    .badge-age-70 { background: #E0F2FE; color: #0369A1; }
+    .badge-age-75 { background: #DCFCE7; color: #15803D; }
+    .badge-age-80 { background: #FEF3C7; color: #B45309; }
+    .badge-age-85 { background: #FFEDD5; color: #C2410C; }
+    .badge-age-90 { background: #FEE2E2; color: #991B1B; }
+  </style>
+</head>
+<body>
+
+  <div id="loadingOverlay">
+    <div class="spinner"></div>
+    <div id="loadingText" style="font-weight:600;color:#7A1C1C;">Đang tải dữ liệu...</div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- MÀN HÌNH ĐĂNG NHẬP -->
+  <div id="loginScreen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-emblem">♪</div>
+        <h1>Hội Nhạc sĩ Việt Nam</h1>
+        <p>Hệ thống Quản lý Hội viên &amp; các Chi hội (Nhiệm kỳ 2026–2031)</p>
+      </div>
+
+      <div class="zalo-alert" id="zaloNoticeBox">
+        <strong>Đang mở từ Zalo / trình duyệt tích hợp:</strong> Hệ thống đã kích hoạt chế độ kết nối độc lập không dùng cookie Gmail. Nếu gặp sự cố mạng trên Zalo, hãy bấm nút dưới để sao chép link và mở bằng <strong>Safari</strong> hoặc <strong>Chrome</strong>:<br>
+        <button type="button" class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="copyAppLink()">Sao chép đường link Web App</button>
+      </div>
+
+      <form id="loginForm" onsubmit="handleCredentialLogin(event)">
+        <div class="form-group">
+          <label for="loginId">Tài khoản (Số điện thoại, Mã HV hoặc Email)</label>
+          <input type="text" id="loginId" class="form-control" placeholder="Ví dụ: 0983545141 hoặc HV005..." required>
+        </div>
+        <div class="form-group">
+          <label for="loginPin">Năm sinh (đối với Hội viên) hoặc Mã PIN</label>
+          <input type="password" id="loginPin" class="form-control" placeholder="Nhập năm sinh (VD: 1975) hoặc mã PIN..." required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Đăng nhập hệ thống</button>
+      </form>
+
+      <div class="divider"><span>HOẶC TRA CỨU NHANH</span></div>
+
+      <button type="button" class="btn btn-gold btn-block" style="margin-bottom:10px;" onclick="openPublicQrFeeModal()">
+        Quét mã QR chuyển Hội phí (Không cần đăng nhập)
+      </button>
+
+      <button type="button" class="btn btn-outline btn-block" onclick="handleGuestMemberLogin()">
+        Xem danh bạ Hội viên (Không chỉnh sửa)
+      </button>
+
+      <div class="login-hint">
+        <strong>Hướng dẫn truy cập:</strong><br>
+        - <strong>Hội viên tự sửa hồ sơ cá nhân:</strong> Nhập <strong>Số điện thoại</strong> (hoặc <strong>Mã HV</strong>) và <strong>Năm sinh</strong> của mình để đăng nhập.<br>
+        - <strong>Văn phòng Hội, Chi hội trưởng &amp; Quản trị viên:</strong> Đăng nhập bằng Email/SĐT và Mã PIN được cấp.
+      </div>
+    </div>
+  </div>
+
+  <!-- MÀN HÌNH CHÍNH -->
+  <div id="appScreen">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-title">
+          <span style="font-size:24px;">♪</span>
+          <div>
+            <h2>HỘI NHẠC SĨ VIỆT NAM</h2>
+            <small>Phần mềm Quản lý Hội viên trực tuyến</small>
+          </div>
+        </div>
+        <div class="user-bar">
+          <span id="userNameDisplay" style="font-weight:600;font-size:13.5px;"></span>
+          <span id="userRoleBadge" class="role-pill"></span>
+          <button type="button" class="btn-logout" onclick="logout()">Đăng xuất</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="role-banner" id="roleBanner"></div>
+
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Tổng số hội viên</div>
+          <div class="kpi-value" id="kpiTotal">0</div>
+          <div class="kpi-sub" id="kpiActiveSub">Đang hoạt động: 0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Phạm vi chỉnh sửa</div>
+          <div class="kpi-value" id="kpiBranchCount">0</div>
+          <div class="kpi-sub" id="kpiBranchName">Toàn Hội Nhạc sĩ Việt Nam</div>
+        </div>
+        <div class="kpi-card" style="cursor:pointer;" onclick="openLongevityModal()" title="Bấm để mở thống kê chúc thọ 70, 75, 80, 85, 90+">
+          <div class="kpi-label">Hội viên cao tuổi (65+)</div>
+          <div class="kpi-value" id="kpiSenior">0</div>
+          <div class="kpi-sub" style="color:#7A1C1C;font-weight:600;">Bấm xem DS Chúc thọ 70–90+ →</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Hội phí năm <span id="kpiFeeYearLabel">2027</span></div>
+          <div class="kpi-value" id="kpiPaid">0</div>
+          <div class="kpi-sub">Đã nộp (50.000đ/tháng)</div>
+        </div>
+      </section>
+
+      <section class="toolbar-card">
+        <div class="toolbar-actions">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div style="font-weight:700;color:#1E293B;font-size:15px;">
+              Danh sách Hội viên (<span id="filteredCount">0</span> kết quả)
+            </div>
+            <div style="display:inline-flex;align-items:center;gap:6px;background:#FDF2F2;padding:4px 10px;border-radius:8px;border:1px solid #FECACA;">
+              <label for="feeYearSelect" style="font-size:13px;font-weight:700;color:#7A1C1C;">Năm hội phí:</label>
+              <select id="feeYearSelect" class="form-control" style="padding:4px 8px;font-size:13.5px;font-weight:700;width:auto;min-width:86px;" onchange="handleFeeYearChange()"></select>
+              <button type="button" id="btnAddFeeYear" class="btn btn-gold btn-sm" style="display:none;padding:4px 9px;font-size:12px;" onclick="promptAddFeeYear()">+ Mở năm mới</button>
+            </div>
+          </div>
+          <div class="action-buttons" id="roleActionButtons"></div>
+        </div>
+
+        <div class="filters-grid">
+          <input type="text" id="searchInput" class="form-control" placeholder="Tìm họ tên, nghệ danh, mã HV, SĐT, địa chỉ..." oninput="applyFilters()">
+          <select id="filterChiHoi" class="form-control" onchange="applyFilters()">
+            <option value="ALL">-- Tất cả Chi hội --</option>
+          </select>
+          <select id="filterChuyenNganh" class="form-control" onchange="applyFilters()">
+            <option value="ALL">-- Tất cả chuyên ngành --</option>
+            <option value="Sáng tác">Sáng tác</option>
+            <option value="Biểu diễn">Biểu diễn</option>
+            <option value="Lý luận">Lý luận</option>
+            <option value="Đào tạo">Đào tạo</option>
+            <option value="Danh dự">Danh dự</option>
+          </select>
+          <select id="filterTrangThai" class="form-control" onchange="applyFilters()">
+            <option value="ALL">-- Tất cả trạng thái --</option>
+            <option value="Đang công tác">Đang công tác</option>
+            <option value="Đang sinh hoạt">Đang sinh hoạt</option>
+            <option value="Nghỉ hưu">Nghỉ hưu</option>
+            <option value="Miễn sinh hoạt">Miễn sinh hoạt</option>
+            <option value="Đã mất">Đã mất</option>
+          </select>
+          <select id="filterHoiPhi" class="form-control" onchange="applyFilters()">
+            <option value="ALL">-- Trạng thái hội phí --</option>
+            <option value="Đã nộp">Đã nộp hội phí</option>
+            <option value="Chưa nộp">Chưa nộp hội phí</option>
+            <option value="Miễn giảm">Miễn giảm</option>
+          </select>
+        </div>
+      </section>
+
+      <div class="table-wrap" id="desktopTableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã HV</th>
+              <th>Họ và tên</th>
+              <th>Nghệ danh</th>
+              <th>Năm sinh</th>
+              <th>Chuyên ngành</th>
+              <th>Chi hội</th>
+              <th>Chức vụ / Danh hiệu</th>
+              <th>Điện thoại</th>
+              <th>Địa chỉ / Đơn vị</th>
+              <th>Trạng thái</th>
+              <th>Hội phí <span id="thFeeYearLabel">2027</span></th>
+              <th style="text-align:right;">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="memberTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="mobile-list" id="mobileCardList"></div>
+    </main>
+  </div>
+
+  <!-- MODAL THÊM / SỬA HỘI VIÊN -->
+  <div class="modal-backdrop" id="memberModalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="memberModalTitle">Cập nhật thông tin Hội viên</h3>
+        <button type="button" class="modal-close" onclick="closeMemberModal()">&times;</button>
+      </div>
+      <form id="memberForm" onsubmit="submitMemberForm(event)">
+        <div class="modal-body">
+          <div class="self-edit-note" id="selfEditNote"></div>
+          <input type="hidden" id="mIsNew" value="false">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="mMaHV">Mã hội viên</label>
+              <input type="text" id="mMaHV" class="form-control" placeholder="Tự động tạo nếu để trống">
+            </div>
+            <div class="form-group">
+              <label for="mHoTen">Họ và tên *</label>
+              <input type="text" id="mHoTen" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label for="mNgheDanh">Nghệ danh / Bút danh</label>
+              <input type="text" id="mNgheDanh" class="form-control" placeholder="Nhập nghệ danh (nếu có)">
+            </div>
+            <div class="form-group">
+              <label for="mNamSinh">Năm sinh</label>
+              <input type="number" id="mNamSinh" class="form-control" placeholder="Ví dụ: 1975">
+            </div>
+            <div class="form-group">
+              <label for="mGioiTinh">Giới tính</label>
+              <select id="mGioiTinh" class="form-control">
+                <option value="Nam">Nam</option>
+                <option value="Nữ">Nữ</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mChuyenNganh">Chuyên ngành</label>
+              <select id="mChuyenNganh" class="form-control">
+                <option value="Sáng tác">Sáng tác</option>
+                <option value="Biểu diễn">Biểu diễn</option>
+                <option value="Lý luận">Lý luận</option>
+                <option value="Đào tạo">Đào tạo</option>
+                <option value="Danh dự">Danh dự</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mMaChiHoi">Chi hội trực thuộc *</label>
+              <select id="mMaChiHoi" class="form-control" required></select>
+            </div>
+            <div class="form-group">
+              <label for="mChucVu">Chức vụ trong Hội / Chi hội</label>
+              <input type="text" id="mChucVu" class="form-control" placeholder="Hội viên / Chi hội trưởng...">
+            </div>
+            <div class="form-group">
+              <label for="mNamVaoHoi">Năm vào Hội</label>
+              <input type="number" id="mNamVaoHoi" class="form-control" placeholder="Ví dụ: 2005">
+            </div>
+            <div class="form-group">
+              <label for="mHNSVN">Hội viên Hội Nhạc sĩ VN</label>
+              <select id="mHNSVN" class="form-control">
+                <option value="Có">Có</option>
+                <option value="Không">Không</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mDangVien">Đảng viên</label>
+              <select id="mDangVien" class="form-control">
+                <option value="Không">Không</option>
+                <option value="Có">Có</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mDienThoai">Số điện thoại / Zalo</label>
+              <input type="text" id="mDienThoai" class="form-control" placeholder="09xxxxxxxx">
+            </div>
+            <div class="form-group">
+              <label for="mEmail">Email</label>
+              <input type="email" id="mEmail" class="form-control" placeholder="email@domain.com">
+            </div>
+            <div class="form-group full-span" style="background:#F8FAFC;padding:10px 12px;border-radius:10px;border:1px solid #E2E8F0;">
+              <label id="lblHoiPhiMultiYear" style="color:#7A1C1C;margin-bottom:8px;">Theo dõi Hội phí các năm (Chỉ Văn phòng cập nhật)</label>
+              <div id="multiYearFeeContainer" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(145px, 1fr));gap:8px;"></div>
+            </div>
+            <div class="form-group">
+              <label for="mDanhHieu">Danh hiệu / Giải thưởng</label>
+              <input type="text" id="mDanhHieu" class="form-control" placeholder="NSND, NSƯT, Giải thưởng NN...">
+            </div>
+            <div class="form-group">
+              <label for="mTrangThai">Trạng thái hội viên</label>
+              <select id="mTrangThai" class="form-control">
+                <option value="Đang công tác">Đang công tác</option>
+                <option value="Đang sinh hoạt">Đang sinh hoạt</option>
+                <option value="Nghỉ hưu">Nghỉ hưu</option>
+                <option value="Miễn sinh hoạt">Miễn sinh hoạt</option>
+                <option value="Đã mất">Đã mất</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mQueQuan">Quê quán</label>
+              <input type="text" id="mQueQuan" class="form-control" placeholder="Xã/Phường, Tỉnh/Thành phố...">
+            </div>
+            <div class="form-group">
+              <label for="mNganhDaoTao">Ngành nghề được đào tạo</label>
+              <input type="text" id="mNganhDaoTao" class="form-control" placeholder="Ví dụ: Sáng tác, Lý luận, Thanh nhạc...">
+            </div>
+            <div class="form-group">
+              <label for="mNoiDaoTao">Nơi đào tạo</label>
+              <input type="text" id="mNoiDaoTao" class="form-control" placeholder="Ví dụ: Học viện Âm nhạc Quốc gia VN...">
+            </div>
+            <div class="form-group">
+              <label for="mDiaChi">Địa chỉ liên lạc</label>
+              <input type="text" id="mDiaChi" class="form-control" placeholder="Số nhà, đường, phường/xã, tỉnh/thành...">
+            </div>
+            <div class="form-group">
+              <label for="mDonVi">Đơn vị công tác</label>
+              <input type="text" id="mDonVi" class="form-control" placeholder="Cơ quan, đơn vị, trường học...">
+            </div>
+            <div class="form-group full-span">
+              <label for="mCongTrinh">Công trình, tác phẩm nghệ thuật</label>
+              <textarea id="mCongTrinh" class="form-control" rows="2" placeholder="Liệt kê các công trình, tác phẩm tiêu biểu, giải thưởng..."></textarea>
+            </div>
+            <div class="form-group full-span">
+              <label for="mGhiChu">Ghi chú bổ sung</label>
+              <input type="text" id="mGhiChu" class="form-control">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeMemberModal()">Hủy bỏ</button>
+          <button type="submit" class="btn btn-primary">Lưu thông tin</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL XEM CHI TIẾT HỘI VIÊN -->
+  <div class="modal-backdrop" id="detailModalBackdrop">
+    <div class="modal" style="max-width:540px;">
+      <div class="modal-header">
+        <h3>Hồ sơ chi tiết Hội viên</h3>
+        <button type="button" class="modal-close" onclick="closeDetailModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="detailModalBody"></div>
+      <div class="modal-footer" id="detailModalFooter"></div>
+    </div>
+  </div>
+
+  <!-- MODAL QUẢN LÝ PHÂN QUYỀN (CHỈ DÀNH CHO ADMIN) -->
+  <div class="modal-backdrop" id="permModalBackdrop">
+    <div class="modal" style="max-width:860px;">
+      <div class="modal-header">
+        <h3>Phân quyền Quản trị viên, Văn phòng, Chi hội trưởng &amp; Hội viên</h3>
+        <button type="button" class="modal-close" onclick="closePermModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="permForm" onsubmit="submitPermForm(event)" style="background:#F8FAFC;padding:12px;border-radius:10px;border:1px solid #E2E8F0;margin-bottom:14px;">
+          <div style="font-weight:700;margin-bottom:8px;color:#7A1C1C;">Cấp quyền mới cho Cán bộ / Văn phòng / Hội viên</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Họ và tên *</label>
+              <input type="text" id="pHoTen" class="form-control" placeholder="Ví dụ: Văn phòng Hội" required>
+            </div>
+            <div class="form-group">
+              <label>Email đăng nhập</label>
+              <input type="email" id="pEmail" class="form-control" placeholder="email@gmail.com">
+            </div>
+            <div class="form-group">
+              <label>Số điện thoại đăng nhập *</label>
+              <input type="text" id="pDienThoai" class="form-control" placeholder="09xxxxxxxx" required>
+            </div>
+            <div class="form-group">
+              <label>Mã PIN đăng nhập *</label>
+              <input type="text" id="pPin" class="form-control" value="123456" required>
+            </div>
+            <div class="form-group">
+              <label>Vai trò</label>
+              <select id="pVaiTro" class="form-control" onchange="togglePermScopeField()">
+                <option value="VAN_PHONG">Văn phòng Hội (Sửa thông tin &amp; cập nhật hội phí)</option>
+                <option value="CHI_HOI_TRUONG">Chi hội trưởng (Sửa hội viên Chi hội + Xuất CSV)</option>
+                <option value="HOI_VIEN">Hội viên (Chỉ sửa thông tin của chính mình)</option>
+                <option value="ADMIN">Quản trị viên cao nhất (Toàn quyền)</option>
+              </select>
+            </div>
+            <div class="form-group" id="permBranchGroup">
+              <label>Chi hội phụ trách</label>
+              <select id="pMaChiHoi" class="form-control"></select>
+            </div>
+            <div class="form-group" id="permMemberCodeGroup" style="display:none;">
+              <label>Mã HV của hội viên (VD: HV005)</label>
+              <input type="text" id="pOwnMaHV" class="form-control" placeholder="Tự tìm theo SĐT/Tên nếu để trống">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">+ Thêm phân quyền</button>
+        </form>
+
+        <div style="overflow-x:auto;">
+          <table style="min-width:680px;">
+            <thead>
+              <tr>
+                <th>Họ tên</th>
+                <th>Email / SĐT</th>
+                <th>Mã PIN</th>
+                <th>Vai trò</th>
+                <th>Phạm vi / Mã HV</th>
+                <th>Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="permTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closePermModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // KHI TRIỂN KHAI LÊN CLOUDFLARE PAGES, hãy dán URL Web App Google Apps Script của anh vào dòng dưới đây:
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwehVS3qBlmR-HGtMkV06_knG3hSPBNSBGWcmU-wsoEJ0OH8_12mHei8d-qYyzdK01g/exec";
+    const STORAGE_KEY = "HNSVN_MEMBER_APP_SESSION_V1";
+    const _memStore = {};
+
+    const safeStorage = {
+      get(key) {
+        try {
+          return window.localStorage ? window.localStorage.getItem(key) : (_memStore[key] || null);
+        } catch (e) {
+          return _memStore[key] || null;
+        }
+      },
+      set(key, val) {
+        _memStore[key] = val;
+        try {
+          if (window.localStorage) window.localStorage.setItem(key, val);
+        } catch (e) {}
+      },
+      remove(key) {
+        delete _memStore[key];
+        try {
+          if (window.localStorage) window.localStorage.removeItem(key);
+        } catch (e) {}
+      }
+    };
+
+    function isZaloOrEmbeddedBrowser() {
+      const ua = navigator.userAgent || "";
+      return /Zalo|FBAN|FBAV|Line|MicroMessenger/i.test(ua);
+    }
+
+    function getCleanWebAppEndpoint() {
+      if (WEB_APP_URL && WEB_APP_URL.startsWith("http") && !WEB_APP_URL.includes("https://script.google.com/macros/s/AKfycbwehVS3qBlmR-HGtMkV06_knG3hSPBNSBGWcmU-wsoEJ0OH8_12mHei8d-qYyzdK01g/exec")) {
+        return WEB_APP_URL;
+      }
+      const loc = window.location.href.split("?")[0].split("#")[0];
+      if (loc.includes("script.google.com")) {
+        return loc;
+      }
+      return "";
+    }
+
+    function copyAppLink() {
+      const link = getCleanWebAppEndpoint() || window.location.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link)
+          .then(() => showToast("Đã sao chép link! Hãy dán vào Safari hoặc Chrome.", "success"))
+          .catch(() => prompt("Anh/Chị sao chép đường link dưới đây để mở trên Safari/Chrome:", link));
+      } else {
+        prompt("Anh/Chị sao chép đường link dưới đây để mở trên Safari/Chrome:", link);
+      }
+    }
+
+    function callServer(fnName, args) {
+      const endpoint = getCleanWebAppEndpoint();
+      const useCookieFreeFetchFirst = (!window.google || !google.script || !google.script.run) || (isZaloOrEmbeddedBrowser() && Boolean(endpoint));
+
+      const fetchFallback = () => {
+        if (!endpoint) {
+          return Promise.reject(new Error("Chưa cấu hình URL Web App Google Apps Script trong WEB_APP_URL."));
+        }
+        return fetch(endpoint, {
+          method: "POST",
+          credentials: "omit",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ fn: fnName, args: args || [] })
+        })
+        .then(r => r.text())
+        .then(txt => {
+          let parsed;
+          try {
+            parsed = JSON.parse(txt);
+          } catch (e) {
+            throw new Error("Không kết nối được tới máy chủ Google Apps Script.");
+          }
+          if (!parsed.ok) {
+            throw new Error(parsed.error || "Lỗi xử lý từ máy chủ.");
+          }
+          return parsed.result;
+        });
+      };
+
+      if (useCookieFreeFetchFirst) {
+        return fetchFallback();
+      }
+
+      return new Promise((resolve, reject) => {
+        if (typeof google === "undefined" || !google.script || !google.script.run) {
+          fetchFallback().then(resolve).catch(reject);
+          return;
+        }
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled && endpoint) {
+            settled = true;
+            fetchFallback().then(resolve).catch(reject);
+          }
+        }, 9000);
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(res);
+          })
+          .withFailureHandler((err) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            if (endpoint) {
+              fetchFallback().then(resolve).catch(() => reject(err));
+            } else {
+              reject(err);
+            }
+          })[fnName].apply(null, args || []);
+      });
+    }
+
+    let APP_STATE = {
+      user: null,
+      feeYears: ["2026", "2027", "2028", "2029", "2030", "2031"],
+      selectedFeeYear: String(new Date().getFullYear()),
+      chiHoiList: [],
+      members: [],
+      filteredMembers: [],
+      permissions: [],
+      stats: {}
+    };
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (isZaloOrEmbeddedBrowser()) {
+        document.getElementById("zaloNoticeBox").style.display = "block";
+      }
+      const saved = safeStorage.get(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.token) {
+            APP_STATE.user = parsed;
+            loadDashboard();
+            return;
+          }
+        } catch (e) {
+          safeStorage.remove(STORAGE_KEY);
+        }
+      }
+    });
+
+    function showLoading(msg) {
+      document.getElementById("loadingText").textContent = msg || "Đang xử lý...";
+      document.getElementById("loadingOverlay").style.display = "flex";
+    }
+
+    function hideLoading() {
+      document.getElementById("loadingOverlay").style.display = "none";
+    }
+
+    function showToast(msg, type) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = type || "";
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3800);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function handleCredentialLogin(e) {
+      e.preventDefault();
+      const identifier = document.getElementById("loginId").value.trim();
+      const pin = document.getElementById("loginPin").value.trim();
+      showLoading("Đang xác thực tài khoản...");
+      callServer("authenticateUser", [{ mode: "CREDENTIALS", identifier: identifier, pin: pin }])
+        .then((res) => {
+          hideLoading();
+          if (res && res.ok) {
+            APP_STATE.user = res.user;
+            safeStorage.set(STORAGE_KEY, JSON.stringify(res.user));
+            loadDashboard();
+          } else {
+            showToast((res && res.message) || "Đăng nhập thất bại.", "error");
+          }
+        })
+        .catch((err) => {
+          hideLoading();
+          showToast((err && err.message) || "Lỗi kết nối máy chủ.", "error");
+        });
+    }
+
+    function handleGuestMemberLogin() {
+      showLoading("Đang mở danh bạ Hội viên...");
+      callServer("authenticateUser", [{ mode: "GUEST_MEMBER" }])
+        .then((res) => {
+          hideLoading();
+          if (res && res.ok) {
+            APP_STATE.user = res.user;
+            safeStorage.set(STORAGE_KEY, JSON.stringify(res.user));
+            loadDashboard();
+          }
+        })
+        .catch((err) => {
+          hideLoading();
+          showToast((err && err.message) || "Lỗi mở chế độ xem.", "error");
+        });
+    }
+
+    function logout() {
+      safeStorage.remove(STORAGE_KEY);
+      APP_STATE.user = null;
+      document.getElementById("appScreen").style.display = "none";
+      document.getElementById("loginScreen").style.display = "flex";
+      document.getElementById("loginPin").value = "";
+    }
+
+    function loadDashboard() {
+      showLoading("Đang tải danh sách hội viên...");
+      const activeToken = APP_STATE.user ? APP_STATE.user.token : "";
+      callServer("getDashboardData", [activeToken])
+        .then((res) => {
+          hideLoading();
+          if (!res || !res.ok) {
+            logout();
+            return;
+          }
+          APP_STATE.user = Object.assign({}, APP_STATE.user, res.user, {
+            token: (res.user && res.user.token) ? res.user.token : activeToken
+          });
+          safeStorage.set(STORAGE_KEY, JSON.stringify(APP_STATE.user));
+          APP_STATE.feeYears = (res.feeYears && res.feeYears.length) ? res.feeYears : ["2027"];
+          const curYr = String(new Date().getFullYear());
+          if (APP_STATE.feeYears.includes(curYr)) {
+            APP_STATE.selectedFeeYear = curYr;
+          } else if (!APP_STATE.feeYears.includes(APP_STATE.selectedFeeYear)) {
+            APP_STATE.selectedFeeYear = APP_STATE.feeYears[APP_STATE.feeYears.length - 1] || APP_STATE.feeYears[0];
+          }
+          APP_STATE.chiHoiList = res.chiHoiList || [];
+          APP_STATE.members = res.members || [];
+          APP_STATE.permissions = res.permissions || [];
+          APP_STATE.stats = res.stats || {};
+
+          document.getElementById("loginScreen").style.display = "none";
+          document.getElementById("appScreen").style.display = "block";
+          renderHeaderAndRoleUI();
+          populateFeeYearSelector();
+          populateChiHoiDropdowns();
+          updateKPIs();
+          applyFilters();
+        })
+        .catch((err) => {
+          hideLoading();
+          showToast((err && err.message) || "Phiên đăng nhập hết hạn.", "error");
+          logout();
+        });
+    }
+
+    function renderHeaderAndRoleUI() {
+      const u = APP_STATE.user;
+      document.getElementById("userNameDisplay").textContent = u.name;
+
+      const roleBadge = document.getElementById("userRoleBadge");
+      const roleBanner = document.getElementById("roleBanner");
+      const actionBox = document.getElementById("roleActionButtons");
+
+      if (u.role === "ADMIN") {
+        roleBadge.textContent = "QUẢN TRỊ CAO NHẤT";
+        roleBanner.innerHTML = `
+          <div><strong>Quyền hạn Quản trị viên:</strong> Anh có toàn quyền thêm mới, chỉnh sửa thông tin hội viên, xóa hồ sơ, xuất Excel/CSV và phân quyền (riêng mục <em>Hội phí các năm</em> do tài khoản Văn phòng cập nhật).</div>
+        `;
+        actionBox.innerHTML = `
+          <button type="button" class="btn btn-primary btn-sm" onclick="openAddMemberModal()">+ Thêm hội viên mới</button>
+          <button type="button" class="btn btn-gold btn-sm" onclick="openPermModal()">Phân quyền truy cập</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openLongevityModal()">Thống kê Chúc thọ</button>
+          <button type="button" class="btn btn-gold btn-sm" onclick="openQrFeeModal('')">Chuyển Hội phí (QR)</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="exportCSV()">Xuất file Excel/CSV</button>
+        `;
+      } else if (u.role === "VAN_PHONG") {
+        roleBadge.textContent = "VĂN PHÒNG HỘI";
+        roleBanner.innerHTML = `
+          <div><strong>Quyền hạn Văn phòng Hội:</strong> Anh/Chị có quyền cập nhật <strong>trạng thái đóng Hội phí từng năm</strong> trực tiếp trên từng dòng hoặc mở thêm năm mới, xác nhận chuyển khoản &amp; gửi tin nhắn Zalo, thêm mới/chỉnh sửa/xóa hội viên toàn Hội và xuất CSV.</div>
+        `;
+        actionBox.innerHTML = `
+          <button type="button" class="btn btn-primary btn-sm" onclick="openAddMemberModal()">+ Thêm hội viên mới</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openLongevityModal()">Thống kê Chúc thọ</button>
+          <button type="button" class="btn btn-gold btn-sm" onclick="openQrFeeModal('')">QR &amp; Xác nhận Zalo</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="exportCSV()">Xuất danh sách CSV</button>
+        `;
+      } else if (u.role === "CHI_HOI_TRUONG") {
+        roleBadge.textContent = "CHI HỘI TRƯỞNG (" + u.maChiHoi + ")";
+        roleBanner.innerHTML = `
+          <div><strong>Quyền hạn Chi hội trưởng (${escapeHtml(u.tenChiHoi)}):</strong> Anh/Chị được phép chỉnh sửa thông tin hội viên thuộc Chi hội mình phụ trách, xem mã QR hội phí và xuất danh sách Chi hội.</div>
+        `;
+        actionBox.innerHTML = `
+          <button type="button" class="btn btn-outline btn-sm" onclick="openLongevityModal()">Thống kê Chúc thọ</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openQrFeeModal('')">Mã QR Hội phí</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="exportCSV()">Xuất danh sách CSV</button>
+        `;
+      } else if (u.role === "HOI_VIEN") {
+        roleBadge.textContent = "HỘI VIÊN (" + (u.ownMaHV || "TỰ SỬA") + ")";
+        roleBanner.innerHTML = `
+          <div><strong>Quyền hạn Hội viên:</strong> Anh/Chị được xem danh bạ toàn Hội và <strong>chỉ chỉnh sửa hồ sơ của chính mình (${escapeHtml(u.ownMaHV || "")})</strong>.</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-gold btn-sm" onclick="openQrFeeModal('${escapeHtml(u.ownMaHV || "")}')">Chuyển Hội phí (QR)</button>
+            ${u.ownMaHV ? `<button type="button" class="btn btn-primary btn-sm" onclick="openEditMemberModal('${escapeHtml(u.ownMaHV)}')">Sửa hồ sơ của tôi</button>` : ""}
+          </div>
+        `;
+        actionBox.innerHTML = ``;
+      } else {
+        roleBadge.textContent = "TRA CỨU NHANH (CHỈ XEM)";
+        roleBanner.innerHTML = `
+          <div><strong>Chế độ tra cứu nhanh:</strong> Chỉ xem danh bạ hội viên. Để tự cập nhật thông tin cá nhân, vui lòng đăng xuất và đăng nhập bằng <strong>Số điện thoại (hoặc Mã HV) + Năm sinh</strong> của mình.</div>
+        `;
+        actionBox.innerHTML = ``;
+      }
+    }
+
+    function populateFeeYearSelector() {
+      const sel = document.getElementById("feeYearSelect");
+      sel.innerHTML = APP_STATE.feeYears.map(y =>
+        `<option value="${escapeHtml(y)}" ${y === APP_STATE.selectedFeeYear ? "selected" : ""}>Năm ${escapeHtml(y)}</option>`
+      ).join("");
+      const btnAdd = document.getElementById("btnAddFeeYear");
+      if (btnAdd) {
+        btnAdd.style.display = (APP_STATE.user && APP_STATE.user.role === "VAN_PHONG") ? "inline-flex" : "none";
+      }
+      updateFeeYearLabels();
+    }
+
+    function updateFeeYearLabels() {
+      const yr = APP_STATE.selectedFeeYear;
+      const kpiLbl = document.getElementById("kpiFeeYearLabel");
+      const thLbl = document.getElementById("thFeeYearLabel");
+      if (kpiLbl) kpiLbl.textContent = yr;
+      if (thLbl) thLbl.textContent = yr;
+    }
+
+    function handleFeeYearChange() {
+      APP_STATE.selectedFeeYear = document.getElementById("feeYearSelect").value;
+      updateFeeYearLabels();
+      updateKPIs();
+      applyFilters();
+    }
+
+    function promptAddFeeYear() {
+      if (!APP_STATE.user || APP_STATE.user.role !== "VAN_PHONG") return;
+      const maxYr = APP_STATE.feeYears.reduce((acc, y) => Math.max(acc, parseInt(y, 10) || 0), 2031);
+      const suggested = String(maxYr + 1);
+      const input = prompt("Nhập năm hội phí mới cần mở sổ theo dõi (ví dụ: " + suggested + "):", suggested);
+      if (!input) return;
+      const yr = input.trim();
+      if (!/^20\d{2}$/.test(yr)) {
+        showToast("Năm không hợp lệ. Vui lòng nhập năm 4 chữ số (ví dụ 2032).", "error");
+        return;
+      }
+      showLoading("Đang tạo cột Hội phí năm " + yr + "...");
+      callServer("addFeeYearColumn", [APP_STATE.user.token, yr])
+        .then((res) => {
+          hideLoading();
+          if (res && res.ok) {
+            APP_STATE.selectedFeeYear = yr;
+            showToast(res.message, "success");
+            loadDashboard();
+          }
+        })
+        .catch((err) => {
+          hideLoading();
+          showToast((err && err.message) || "Không thể mở năm hội phí mới.", "error");
+        });
+    }
+
+    function populateChiHoiDropdowns() {
+      const filterSel = document.getElementById("filterChiHoi");
+      const modalSel = document.getElementById("mMaChiHoi");
+      const permSel = document.getElementById("pMaChiHoi");
+
+      filterSel.innerHTML = `<option value="ALL">-- Tất cả Chi hội --</option>`;
+      modalSel.innerHTML = ``;
+      permSel.innerHTML = `<option value="ALL">ALL - Toàn Hội</option>`;
+
+      APP_STATE.chiHoiList.forEach(ch => {
+        const label = `${ch.maChiHoi} - ${ch.tenChiHoi}`;
+        filterSel.innerHTML += `<option value="${escapeHtml(ch.maChiHoi)}">${escapeHtml(label)}</option>`;
+        modalSel.innerHTML += `<option value="${escapeHtml(ch.maChiHoi)}">${escapeHtml(label)}</option>`;
+        permSel.innerHTML += `<option value="${escapeHtml(ch.maChiHoi)}">${escapeHtml(label)}</option>`;
+      });
+
+      if (APP_STATE.user.role === "CHI_HOI_TRUONG" && APP_STATE.user.maChiHoi !== "ALL") {
+        filterSel.value = APP_STATE.user.maChiHoi;
+      }
+    }
+
+    function updateKPIs() {
+      const s = APP_STATE.stats;
+      const u = APP_STATE.user;
+      document.getElementById("kpiTotal").textContent = s.totalMembers || 0;
+      document.getElementById("kpiActiveSub").textContent = `Đang hoạt động: ${s.totalActive || 0}`;
+      document.getElementById("kpiBranchCount").textContent = s.myBranchCount || 0;
+      document.getElementById("kpiBranchName").textContent = u.tenChiHoi || "Toàn Hội Nhạc sĩ Việt Nam";
+      document.getElementById("kpiSenior").textContent = s.totalSenior65 || 0;
+      const yr = APP_STATE.selectedFeeYear;
+      const paidMap = s.paidCountByYear || {};
+      document.getElementById("kpiPaid").textContent = paidMap[yr] || 0;
+    }
+
+    function canEditMember(member) {
+      const u = APP_STATE.user;
+      if (!u) return false;
+      if (u.role === "ADMIN" || u.role === "VAN_PHONG") return true;
+      if (u.role === "CHI_HOI_TRUONG") {
+        return u.maChiHoi === "ALL" || member.maChiHoi === u.maChiHoi;
+      }
+      if (u.role === "HOI_VIEN") {
+        return Boolean(u.ownMaHV && member.maHV && member.maHV.toUpperCase() === u.ownMaHV.toUpperCase());
+      }
+      return false;
+    }
+
+    function applyFilters() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const ch = document.getElementById("filterChiHoi").value;
+      const cn = document.getElementById("filterChuyenNganh").value;
+      const tt = document.getElementById("filterTrangThai").value;
+      const hp = document.getElementById("filterHoiPhi").value;
+
+      APP_STATE.filteredMembers = APP_STATE.members.filter(m => {
+        if (ch !== "ALL" && m.maChiHoi !== ch) return false;
+        if (cn !== "ALL" && m.chuyenNganh !== cn) return false;
+        if (tt !== "ALL") {
+          const stLower = String(m.trangThai || "").toLowerCase();
+          if (tt === "Nghỉ hưu") {
+            if (!stLower.includes("nghỉ hưu")) return false;
+          } else if (m.trangThai !== tt) {
+            return false;
+          }
+        }
+        const yr = APP_STATE.selectedFeeYear;
+        const memberFeeStatus = (m.hoiPhi && m.hoiPhi[yr]) ? m.hoiPhi[yr] : "Chưa nộp";
+        if (hp !== "ALL" && memberFeeStatus !== hp) return false;
+        if (q) {
+          const hay = [
+            m.maHV, m.hoTen, m.ngheDanh, m.namSinh, m.chuyenNganh, m.maChiHoi, m.tenChiHoi,
+            m.chucVu, m.danhHieu, m.diaChi, m.donVi, m.dienThoai, m.email, m.trangThai, m.congTrinhTacPham, m.queQuan, m.nganhDaoTao, m.noiDaoTao
+          ].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("filteredCount").textContent = APP_STATE.filteredMembers.length;
+      renderMembers();
+    }
+
+    function renderTrangThaiBadge(status) {
+      const st = String(status || "Đang sinh hoạt").trim();
+      const low = st.toLowerCase();
+      if (low.includes("công tác")) return `<span class="badge badge-st-work">${escapeHtml(st)}</span>`;
+      if (low.includes("mất")) return `<span class="badge badge-st-deceased">${escapeHtml(st)}</span>`;
+      if (low.includes("nghỉ hưu") || low.includes("miễn")) return `<span class="badge badge-st-retired">${escapeHtml(st)}</span>`;
+      return `<span class="badge badge-st-active">${escapeHtml(st)}</span>`;
+    }
+
+    function renderHoiPhiControl(m) {
+      const isOffice = APP_STATE.user && APP_STATE.user.role === "VAN_PHONG";
+      const yr = APP_STATE.selectedFeeYear;
+      const status = (m.hoiPhi && m.hoiPhi[yr]) ? m.hoiPhi[yr] : "Chưa nộp";
+      if (isOffice) {
+        const cls = status === "Đã nộp" ? "paid" : (status === "Miễn giảm" ? "exempt" : "unpaid");
+        return `
+          <select class="fee-quick-select ${cls}" onchange="handleQuickFeeChange('${escapeHtml(m.maHV)}', this.value)">
+            <option value="Chưa nộp" ${status === "Chưa nộp" ? "selected" : ""}>Chưa nộp</option>
+            <option value="Đã nộp" ${status === "Đã nộp" ? "selected" : ""}>Đã nộp</option>
+            <option value="Miễn giảm" ${status === "Miễn giảm" ? "selected" : ""}>Miễn giảm</option>
+          </select>
+        `;
+      }
+      if (status === "Đã nộp") return `<span class="badge badge-paid">Đã nộp (${escapeHtml(yr)})</span>`;
+      if (status === "Miễn giảm") return `<span class="badge badge-exempt">Miễn giảm (${escapeHtml(yr)})</span>`;
+      return `<span class="badge badge-unpaid">Chưa nộp (${escapeHtml(yr)})</span>`;
+    }
+
+    function handleQuickFeeChange(maHV, newStatus) {
+      const yr = APP_STATE.selectedFeeYear;
+      showLoading("Đang cập nhật hội phí năm " + yr + "...");
+      callServer("quickUpdateFee", [APP_STATE.user.token, maHV, yr, newStatus])
+        .then((res) => {
+          hideLoading();
+          if (res && res.ok) {
+            showToast(res.message, "success");
+            loadDashboard();
+          }
+        })
+        .catch((err) => {
+          hideLoading();
+          showToast((err && err.message) || "Không thể cập nhật hội phí.", "error");
+          loadDashboard();
+        });
+    }
+
+    function renderMembers() {
+      const tbody = document.getElementById("memberTableBody");
+      const mobileList = document.getElementById("mobileCardList");
+      const canDelete = (APP_STATE.user.role === "ADMIN" || APP_STATE.user.role === "VAN_PHONG");
+      const u = APP_STATE.user;
+      const list = APP_STATE.filteredMembers;
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:28px;color:#64748B;">Không tìm thấy hội viên nào phù hợp với điều kiện lọc.</td></tr>`;
+        mobileList.innerHTML = `<div class="empty-state">Không tìm thấy hội viên nào phù hợp với điều kiện lọc.</div>`;
+        return;
+      }
+
+      let desktopHtml = "";
+      let mobileHtml = "";
+
+      list.forEach(m => {
+        const editable = canEditMember(m);
+        const isOwn = Boolean(u.role === "HOI_VIEN" && u.ownMaHV && m.maHV === u.ownMaHV);
+        const awardTag = m.danhHieu ? `<span class="badge badge-award">${escapeHtml(m.danhHieu)}</span> ` : "";
+        const selfTag = isOwn ? `<span class="badge badge-self">Hồ sơ của bạn</span> ` : "";
+        const phoneHtml = m.dienThoai
+          ? `<a class="phone-link" href="tel:${escapeHtml(m.dienThoai)}">${escapeHtml(m.dienThoai)}</a>`
+          : `<span style="color:#94A3B8;">—</span>`;
+
+        desktopHtml += `
+          <tr class="${isOwn ? "own-row" : ""}">
+            <td><strong>${escapeHtml(m.maHV)}</strong></td>
+            <td><div style="font-weight:700;">${escapeHtml(m.hoTen)} ${selfTag}</div></td>
+            <td>${m.ngheDanh ? `<span style="font-style:italic;color:#7A1C1C;font-weight:600;">${escapeHtml(m.ngheDanh)}</span>` : `<span style="color:#94A3B8;">—</span>`}</td>
+            <td>${escapeHtml(m.namSinh || "—")}</td>
+            <td>${escapeHtml(m.chuyenNganh || "—")}</td>
+            <td><span class="badge badge-branch">${escapeHtml(m.maChiHoi)}</span> <span style="font-size:13px;">${escapeHtml(m.tenChiHoi)}</span></td>
+            <td>${awardTag}<span style="font-size:13px;">${escapeHtml(m.chucVu || "Hội viên")}</span></td>
+            <td>${phoneHtml}</td>
+            <td style="max-width:220px;font-size:13px;">${escapeHtml(m.diaChi || "—")}${m.donVi ? `<br><small style="color:#475569;">ĐV: ${escapeHtml(m.donVi)}</small>` : ""}</td>
+            <td>${renderTrangThaiBadge(m.trangThai)}</td>
+            <td>${renderHoiPhiControl(m)}</td>
+            <td style="text-align:right;white-space:nowrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="openDetailModal('${escapeHtml(m.maHV)}')">Xem</button>
+              ${editable ? `<button type="button" class="btn btn-primary btn-sm" onclick="openEditMemberModal('${escapeHtml(m.maHV)}')">${isOwn ? "Sửa của tôi" : "Sửa"}</button>` : ""}
+              ${canDelete ? `<button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteMember('${escapeHtml(m.maHV)}', '${escapeHtml(m.hoTen)}')">Xóa</button>` : ""}
+            </td>
+          </tr>
+        `;
+
+        mobileHtml += `
+          <div class="member-card ${isOwn ? "own-card" : ""}">
+            <div class="mc-top">
+              <div>
+                <div class="mc-name">
+                  ${escapeHtml(m.hoTen)}
+                  ${m.ngheDanh ? `<span style="font-size:13.5px;color:#7A1C1C;font-weight:600;"> (${escapeHtml(m.ngheDanh)})</span>` : ""}
+                  <small style="font-weight:500;color:#64748B;">[${escapeHtml(m.maHV)}]</small>
+                  ${selfTag}
+                </div>
+                <div class="mc-meta">
+                  ${m.namSinh ? `NS: <strong>${escapeHtml(m.namSinh)}</strong> • ` : ""}
+                  ${escapeHtml(m.chuyenNganh || "")} • <span class="badge badge-branch">${escapeHtml(m.maChiHoi)}</span> ${escapeHtml(m.tenChiHoi)}
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+                ${renderTrangThaiBadge(m.trangThai)}
+                ${renderHoiPhiControl(m)}
+              </div>
+            </div>
+            ${m.danhHieu || m.chucVu ? `<div style="margin-bottom:5px;font-size:13px;">${awardTag}<strong>${escapeHtml(m.chucVu || "")}</strong></div>` : ""}
+            ${m.diaChi ? `<div style="font-size:13px;color:#475569;margin-bottom:4px;">Địa chỉ: ${escapeHtml(m.diaChi)}</div>` : ""}
+            ${m.donVi ? `<div style="font-size:13px;color:#475569;margin-bottom:4px;">Đơn vị: ${escapeHtml(m.donVi)}</div>` : ""}
+            ${m.email ? `<div style="font-size:13px;color:#475569;margin-bottom:4px;">Email: ${escapeHtml(m.email)}</div>` : ""}
+            <div class="mc-footer">
+              <div>SĐT: ${phoneHtml}</div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="openDetailModal('${escapeHtml(m.maHV)}')">Chi tiết</button>
+                ${editable ? `<button type="button" class="btn btn-primary btn-sm" onclick="openEditMemberModal('${escapeHtml(m.maHV)}')">${isOwn ? "Sửa của tôi" : "Sửa"}</button>` : ""}
+                ${canDelete ? `<button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteMember('${escapeHtml(m.maHV)}', '${escapeHtml(m.hoTen)}')">Xóa</button>` : ""}
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      tbody.innerHTML = desktopHtml;
+      mobileList.innerHTML = mobileHtml;
+    }
+
+    function openDetailModal(maHV) {
+      const m = APP_STATE.members.find(x => x.maHV === maHV);
+      if (!m) return;
+      const rows = [
+        ["Mã hội viên", m.maHV],
+        ["Họ và tên", `<strong>${escapeHtml(m.hoTen)}</strong>`],
+        ["Nghệ danh", m.ngheDanh ? `<strong style="color:#7A1C1C;">${escapeHtml(m.ngheDanh)}</strong>` : "—"],
+        ["Năm sinh / Giới tính", `${escapeHtml(m.namSinh || "—")} (${escapeHtml(m.gioiTinh || "—")})`],
+        ["Chuyên ngành", escapeHtml(m.chuyenNganh || "—")],
+        ["Chi hội trực thuộc", `${escapeHtml(m.maChiHoi)} - ${escapeHtml(m.tenChiHoi)}`],
+        ["Chức vụ", escapeHtml(m.chucVu || "Hội viên")],
+        ["Năm vào Hội", escapeHtml(m.namVaoHoi || "—")],
+        ["Hội viên HNSVN", escapeHtml(m.hoiVienHNSVN || "—")],
+        ["Đảng viên", escapeHtml(m.dangVien || "—")],
+        ["Danh hiệu / Giải thưởng", escapeHtml(m.danhHieu || "—")],
+        ["Số điện thoại", m.dienThoai ? `<a class="phone-link" href="tel:${escapeHtml(m.dienThoai)}">${escapeHtml(m.dienThoai)}</a>` : "—"],
+        ["Email", m.email ? `<a class="phone-link" href="mailto:${escapeHtml(m.email)}">${escapeHtml(m.email)}</a>` : "—"],
+        ["Quê quán", escapeHtml(m.queQuan || "—")],
+        ["Ngành nghề được đào tạo", escapeHtml(m.nganhDaoTao || "—")],
+        ["Nơi đào tạo", escapeHtml(m.noiDaoTao || "—")],
+        ["Địa chỉ liên lạc", escapeHtml(m.diaChi || "—")],
+        ["Đơn vị công tác", escapeHtml(m.donVi || "—")],
+        ["Trạng thái hội viên", renderTrangThaiBadge(m.trangThai)],
+        ["Lịch sử Hội phí", APP_STATE.feeYears.map(y => {
+          const st = (m.hoiPhi && m.hoiPhi[y]) ? m.hoiPhi[y] : "Chưa nộp";
+          const bCls = st === "Đã nộp" ? "badge-paid" : (st === "Miễn giảm" ? "badge-exempt" : "badge-unpaid");
+          return `<span class="badge ${bCls}" style="margin:2px 4px 2px 0;">${escapeHtml(y)}: ${escapeHtml(st)}</span>`;
+        }).join("")],
+        ["Công trình, tác phẩm nghệ thuật", escapeHtml(m.congTrinhTacPham || "—")],
+        ["Ghi chú", escapeHtml(m.ghiChu || "—")]
+      ];
+
+      document.getElementById("detailModalBody").innerHTML = rows.map(r => `
+        <div class="detail-row">
+          <div class="detail-label">${r[0]}:</div>
+          <div>${r[1]}</div>
+        </div>
+      `).join("");
+
+      const editable = canEditMember(m);
+      document.getElementById("detailModalFooter").innerHTML = `
+        <button type="button" class="btn btn-outline" onclick="closeDetailModal()">Đóng</button>
+        ${editable ? `<button type="button" class="btn btn-primary" onclick="closeDetailModal(); openEditMemberModal('${escapeHtml(m.maHV)}')">Chỉnh sửa hồ sơ</button>` : ""}
+      `;
+      document.getElementById("detailModalBackdrop").style.display = "flex";
+    }
+
+    function closeDetailModal() {
+      document.getElementById("detailModalBackdrop").style.display = "none";
+    }
+
+    function ensureStatusOptionExists(val) {
+      const sel = document.getElementById("mTrangThai");
+      const v = String(val || "Đang sinh hoạt").trim();
+      const exists = Array.from(sel.options).some(opt => opt.value === v);
+      if (!exists && v) {
+        const opt = document.createElement("option");
+        opt.value = v;
+        opt.textContent = v;
+        sel.appendChild(opt);
+      }
+      sel.value = v;
+    }
+
+    function openAddMemberModal() {
+      if (APP_STATE.user.role !== "ADMIN" && APP_STATE.user.role !== "VAN_PHONG") {
+        showToast("Chỉ Quản trị viên cao nhất hoặc Văn phòng Hội mới có quyền thêm hội viên.", "error");
+        return;
+      }
+      document.getElementById("selfEditNote").style.display = "none";
+      document.getElementById("memberModalTitle").textContent = "Thêm Hội viên mới";
+      document.getElementById("mIsNew").value = "true";
+      document.getElementById("memberForm").reset();
+      document.getElementById("mMaHV").disabled = false;
+      document.getElementById("mMaChiHoi").disabled = false;
+      document.getElementById("mChucVu").disabled = false;
+      renderMultiYearFeeInputs({}, false);
+      document.getElementById("mTrangThai").disabled = false;
+      document.getElementById("mChucVu").value = "Hội viên";
+      document.getElementById("mTrangThai").value = "Đang công tác";
+      document.getElementById("memberModalBackdrop").style.display = "flex";
+      const mb = document.querySelector("#memberModalBackdrop .modal-body");
+      if (mb) mb.scrollTop = 0;
+    }
+
+    function renderMultiYearFeeInputs(hoiPhiObj, canEditFees) {
+      const container = document.getElementById("multiYearFeeContainer");
+      const lbl = document.getElementById("lblHoiPhiMultiYear");
+      lbl.textContent = canEditFees
+        ? "Theo dõi Hội phí các năm (Văn phòng cập nhật)"
+        : "Theo dõi Hội phí các năm (Chỉ Văn phòng sửa)";
+      container.innerHTML = APP_STATE.feeYears.map(y => {
+        const val = (hoiPhiObj && hoiPhiObj[y]) ? hoiPhiObj[y] : "Chưa nộp";
+        return `
+          <div>
+            <label style="font-size:12px;color:#475569;margin-bottom:3px;">Năm ${escapeHtml(y)}</label>
+            <select class="form-control fee-year-input" data-year="${escapeHtml(y)}" style="padding:7px 9px;font-size:13.5px;" ${canEditFees ? "" : "disabled"}>
+              <option value="Chưa nộp" ${val === "Chưa nộp" ? "selected" : ""}>Chưa nộp</option>
+              <option value="Đã nộp" ${val === "Đã nộp" ? "selected" : ""}>Đã nộp</option>
+              <option value="Miễn giảm" ${val === "Miễn giảm" ? "selected" : ""}>Miễn giảm</option>
+            </select>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openEditMemberModal(maHV) {
+      const m = APP_STATE.members.find(x => x.maHV === maHV);
+      if (!m || !canEditMember(m)) {
+        showToast("Bạn chỉ được phép chỉnh sửa thông tin thuộc phạm vi phân quyền của mình.", "error");
+        return;
+      }
+      const role = APP_STATE.user.role;
+      const isSelfMember = (role === "HOI_VIEN");
+      const isOffice = (role === "VAN_PHONG");
+
+      const noteEl = document.getElementById("selfEditNote");
+      if (isSelfMember) {
+        noteEl.innerHTML = `<strong>Chế độ Hội viên tự cập nhật hồ sơ:</strong> Anh/Chị có thể chỉnh sửa thông tin cá nhân, nghệ danh, số điện thoại, địa chỉ/đơn vị công tác. Các trường quản trị được khóa cố định.`;
+        noteEl.style.display = "block";
+      } else if (!isOffice) {
+        noteEl.innerHTML = `<strong>Lưu ý phân quyền:</strong> Mục <em>Hội phí các năm</em> chỉ tài khoản <strong>Văn phòng Hội</strong> mới được phép chỉnh sửa.`;
+        noteEl.style.display = "block";
+      } else {
+        noteEl.style.display = "none";
+      }
+
+      document.getElementById("memberModalTitle").textContent = isSelfMember
+        ? ("Cập nhật hồ sơ cá nhân: " + m.hoTen)
+        : ("Cập nhật thông tin: " + m.hoTen);
+      document.getElementById("mIsNew").value = "false";
+
+      document.getElementById("mMaHV").value = m.maHV;
+      document.getElementById("mMaHV").disabled = true;
+      document.getElementById("mHoTen").value = m.hoTen;
+      document.getElementById("mNgheDanh").value = m.ngheDanh || "";
+      document.getElementById("mNamSinh").value = m.namSinh || "";
+      document.getElementById("mGioiTinh").value = m.gioiTinh || "Nam";
+      document.getElementById("mChuyenNganh").value = m.chuyenNganh || "Sáng tác";
+      document.getElementById("mMaChiHoi").value = m.maChiHoi || "CH01";
+
+      document.getElementById("mMaChiHoi").disabled = (role !== "ADMIN");
+      document.getElementById("mChucVu").disabled = isSelfMember;
+      document.getElementById("mTrangThai").disabled = isSelfMember;
+      renderMultiYearFeeInputs(m.hoiPhi || {}, isOffice);
+
+      document.getElementById("mChucVu").value = m.chucVu || "Hội viên";
+      document.getElementById("mNamVaoHoi").value = m.namVaoHoi || "";
+      document.getElementById("mHNSVN").value = m.hoiVienHNSVN || "Có";
+      document.getElementById("mDangVien").value = m.dangVien || "Không";
+      document.getElementById("mDienThoai").value = m.dienThoai || "";
+      document.getElementById("mEmail").value = m.email || "";
+      document.getElementById("mDanhHieu").value = m.danhHieu || "";
+      ensureStatusOptionExists(m.trangThai || "Đang sinh hoạt");
+      document.getElementById("mQueQuan").value = m.queQuan || "";
+      document.getElementById("mNganhDaoTao").value = m.nganhDaoTao || "";
+      document.getElementById("mNoiDaoTao").value = m.noiDaoTao || "";
+      document.getElementById("mDiaChi").value = m.diaChi || "";
+      document.getElementById("mDonVi").value = m.donVi || "";
+      document.getElementById("mCongTrinh").value = m.congTrinhTacPham || "";
+      document.getElementById("mGhiChu").value = m.ghiChu || "";
+
+      document.getElementById("memberModalBackdrop").style.display = "flex";
+      const mb = document.querySelector("#memberModalBackdrop .modal-body");
+      if (mb) mb.scrollTop = 0;
+    }
+
+    function closeMemberModal() {
+      document.getElementById("memberModalBackdrop").style.display = "none";
+    }
+
+    function submitMemberForm(e) {
+      e.preventDefault();
+      const isNew = document.getElementById("mIsNew").value === "true";
+      const hoiPhiMap = {};
+      document.querySelectorAll(".fee-year-input").forEach(sel => {
+        const y = sel.getAttribute("data-year");
+        if (y) hoiPhiMap[y] = sel.value;
+      });
+      const payload = {
+        maHV: document.getElementById("mMaHV").value.trim(),
+        hoTen: document.getElementById("mHoTen").value.trim(),
+        ngheDanh: document.getElementById("mNgheDanh").value.trim(),
+        namSinh: document.getElementById("mNamSinh").value.trim(),
+        gioiTinh: document.getElementById("mGioiTinh").value,
+        chuyenNganh: document.getElementById("mChuyenNganh").value,
+        maChiHoi: document.getElementById("mMaChiHoi").value,
+        chucVu: document.getElementById("mChucVu").value.trim(),
+        namVaoHoi: document.getElementById("mNamVaoHoi").value.trim(),
+        hoiVienHNSVN: document.getElementById("mHNSVN").value,
+        dangVien: document.getElementById("mDangVien").value,
+        dienThoai: document.getElementById("mDienThoai").value.trim(),
+        email: document.getElementById("mEmail").value.trim(),
+        hoiPhi: hoiPhiMap,
+        danhHieu: document.getElementById("mDanhHieu").value.trim(),
+        trangThai: document.getElementById("mTrangThai").value,
+        queQuan: document.getElementById("mQueQuan").value.trim(),
+        nganhDaoTao: document.getElementById("mNganhDaoTao").value.trim(),
+        noiDaoTao: document.getElementById("mNoiDaoTao").value.trim(),
+        diaChi: document.getElementById("mDiaChi").value.trim(),
+        donVi: document.getElementById("mDonVi").value.trim(),
+        congTrinhTacPham: document.getElementById("mCongTrinh").value.trim(),
+        ghiChu: document.getElementById("mGhiChu").value.trim()
+      };
+
+      showLoading("Đang lưu thông tin hội viên...");
+      callServer("saveMember", [APP_STATE.user.token, payload, isNew])
+        .then((res) => {
+          hideLoading();
+          if (res && res.ok) {
+            closeMemberModal();
+            showToast(res.message, "success");
+            loadDashboard();
+          }
+        })
+        .catch((err) => {
+          hideLoading();
+          showToast((err && err.message) || "Không thể lưu dữ liệu.", "error");
+        });
+    }
+
+    function confirmDeleteMember(maHV, hoTen) {
+      if (APP_STATE.user.role !== "ADMIN" && APP_STATE.user.role !== "VAN_PHONG") return;
+      if (!confirm(`Xác nhận xóa hội viên "${hoTen}" (${maHV}) khỏi hệ thống? Thao tác này sẽ được ghi vào nhật ký.`)) {
+        return;
+      }
+      showLoading("Đang xóa hội viên...");
+      callServer("deleteMember", [APP_STATE.user.token, maHV])
+        .then((res) => {
+          hideLoading();
+          if (res && res.ok) {
+            showToast(res.message, "success");
+            loadDashboard();
+          }
+        })
+        .catch((err) => {
+          hideLoading();
+          showToast((err && err.message) || "Lỗi khi xóa hội viên.", "error");
+        });
+    }
+
+    function togglePermScopeField() {
+      const role = document.getElementById("pVaiTro").value;
+      document.getElementById("permBranchGroup").style.display = (role === "HOI_VIEN" || role === "VAN_PHONG") ? "none" : "block";
+      document.getElementById("permMemberCodeGroup").style.display = (role === "HOI_VIEN") ? "block" : "none";
+    }
+
+    function openPermModal() {
+      if (APP_STATE.user.role !== "ADMIN") return;
+      togglePermScopeField();
+      renderPermTable();
+      document.getElementById("permModalBackdrop").style.display = "flex";
+    }
+
+    function closePermModal() {
+      document.getElementById("permModalBackdrop").style.display = "none";
+    }
+
+    function renderPermTable() {
+      const tbody = document.getElementById("permTableBody");
+      tbody.innerHTML = APP_STATE.permissions.map(p => `
+        <tr>
+          <td><strong>${escapeHtml(p.hoTen)}</strong></td>
+          <td>${escapeHtml(p.email)}<br><small>${escapeHtml(p.dienThoai)}</small></td>
+          <td><code>${escapeHtml(p.pin)}</code></td>
+          <td><span class="badge badge-branch">${escapeHtml(p.vaiTro)}</span></td>
+          <td><strong>${escapeHtml(p.maChiHoi)}</strong></td>
+          <td>
+            ${p.vaiTro !== "ADMIN" ? `<button type="button" class="btn btn-danger btn-sm" onclick="deletePerm(${p.rowIndex})">Xóa</button>` : `<small style="color:#64748B;">Cố định</small>`}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function submitPermForm(e) {
+      e.preventDefault();
+      const role = document.getElementById("pVaiTro").value;
+      let scope = "ALL";
+      if (role === "HOI_VIEN") {
+        scope = document.getElementById("pOwnMaHV").value.trim();
+      } else if (role === "CHI_HOI_TRUONG") {
+        scope = document.getElementById("pMaChiHoi").value;
+      }
+
+      const rule = {
+        hoTen: document.getElementById("pHoTen").value.trim(),
+        email: document.getElementById("pEmail").value.trim(),
+        dienThoai: document.getElementById("pDienThoai").value.trim(),
+        pin: document.getElementById("pPin").value.trim(),
+        vaiTro: role,
+        maChiHoi: scope,
+        trangThai: "Hoạt động"
+      };
+      showLoading("Đang cấp quyền...");
+      callServer("savePermissionRule", [APP_STATE.user.token, rule, "ADD"])
+        .then((res) => {
+          hideLoading();
+          if (res && res.ok) {
+            document.getElementById("permForm").reset();
+            document.getElementById("pPin").value = "123456";
+            togglePermScopeField();
+            showToast(res.message, "success");
+            loadDashboard();
+            setTimeout(renderPermTable, 600);
+          }
+        })
+        .catch((err) => {
+          hideLoading();
+          showToast((err && err.message) || "Lỗi cấp quyền.", "error");
+        });
+    }
+
+    function deletePerm(rowIndex) {
+      if (!confirm("Xóa quyền truy cập của tài khoản này?")) return;
+      showLoading("Đang xóa phân quyền...");
+      callServer("savePermissionRule", [APP_STATE.user.token, { rowIndex: rowIndex }, "DELETE"])
+        .then((res) => {
+          hideLoading();
+          if (res && res.ok) {
+            showToast(res.message, "success");
+            loadDashboard();
+            setTimeout(renderPermTable, 600);
+          }
+        })
+        .catch((err) => {
+          hideLoading();
+          showToast((err && err.message) || "Lỗi xóa phân quyền.", "error");
+        });
+    }
+
+    function exportCSV() {
+      const r = APP_STATE.user ? APP_STATE.user.role : "";
+      if (r !== "ADMIN" && r !== "VAN_PHONG" && r !== "CHI_HOI_TRUONG") {
+        showToast("Bạn không có quyền xuất dữ liệu Excel/CSV.", "error");
+        return;
+      }
+      const rows = APP_STATE.filteredMembers;
+      if (!rows.length) {
+        showToast("Không có dữ liệu để xuất.", "error");
+        return;
+      }
+      const feeCols = APP_STATE.feeYears.map(y => "Hội phí " + y);
+      const headers = [
+        "Mã HV", "Họ và tên", "Nghệ danh", "Năm sinh", "Giới tính", "Chuyên ngành",
+        "Mã Chi hội", "Tên Chi hội", "Chức vụ", "Năm vào Hội",
+        "Hội viên HNSVN", "Đảng viên", "Danh hiệu", "Địa chỉ liên lạc", "Đơn vị công tác",
+        "Quê quán", "Ngành nghề được đào tạo", "Nơi đào tạo", "Điện thoại", "Email", "Trạng thái", "Công trình, tác phẩm nghệ thuật", "Ghi chú"
+      ].concat(feeCols);
+      const csvLines = [headers.join(",")];
+      rows.forEach(m => {
+        const feeVals = APP_STATE.feeYears.map(y => (m.hoiPhi && m.hoiPhi[y]) ? m.hoiPhi[y] : "Chưa nộp");
+        const vals = [
+          m.maHV, m.hoTen, m.ngheDanh, m.namSinh, m.gioiTinh, m.chuyenNganh,
+          m.maChiHoi, m.tenChiHoi, m.chucVu, m.namVaoHoi,
+          m.hoiVienHNSVN, m.dangVien, m.danhHieu, m.diaChi, m.donVi,
+          m.queQuan, m.nganhDaoTao, m.noiDaoTao, m.dienThoai ? `="${m.dienThoai}"` : "", m.email, m.trangThai, m.congTrinhTacPham, m.ghiChu
+        ].concat(feeVals).map(v => `"${String(v || "").replace(/"/g, '""')}"`);
+        csvLines.push(vals.join(","));
+      });
+
+      const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Danh_sach_Hoi_vien_Hoi_Nhac_si_Viet_Nam.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Đã xuất tệp danh sách hội viên thành công.", "success");
+    }
+
+    // ==================== BỘ TẠO MÃ QR CHUẨN VIETQR ====================
+    function crc16CcittHex(str) {
+      let crc = 0xFFFF;
+      const bytes = new TextEncoder().encode(str);
+      for (let i = 0; i < bytes.length; i++) {
+        crc ^= (bytes[i] << 8);
+        for (let b = 0; b < 8; b++) {
+          if (crc & 0x8000) crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+          else crc = (crc << 1) & 0xFFFF;
+        }
+      }
+      return ("0000" + crc.toString(16).toUpperCase()).slice(-4);
+    }
+
+    function tlvField(tag, val) {
+      const s = String(val || "");
+      const len = ("00" + new TextEncoder().encode(s).length).slice(-2);
+      return tag + len + s;
+    }
+
+    function buildVietQrPayload(bankBin, accountNumber, amountVnd, memoText) {
+      const bin = String(bankBin || "970415").trim();
+      const acc = String(accountNumber || "110000001545").trim();
+      const consumerInfo = tlvField("00", bin) + tlvField("01", acc);
+      const merchantAccount = tlvField("00", "A000000727") + tlvField("01", consumerInfo) + tlvField("02", "QRIBFTTA");
+
+      let payload = tlvField("00", "01") + tlvField("01", "12") + tlvField("38", merchantAccount);
+      payload += tlvField("53", "704");
+      const amtNum = Number(amountVnd || 0);
+      if (amtNum > 0) payload += tlvField("54", String(Math.round(amtNum)));
+      payload += tlvField("58", "VN");
+
+      const cleanMemo = String(memoText || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9\s\-]/g, " ").trim().slice(0, 50);
+      if (cleanMemo) payload += tlvField("62", tlvField("08", cleanMemo));
+
+      const withoutCrc = payload + "6304";
+      return withoutCrc + crc16CcittHex(withoutCrc);
+    }
+
+    const MiniQR = (function() {
+      const EXP = new Uint8Array(256);
+      const LOG = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        EXP[i] = x; LOG[x] = i; x <<= 1;
+        if (x & 0x100) x ^= 0x11D;
+      }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+      function gfMul(a, b) {
+        if (a === 0 || b === 0) return 0;
+        return EXP[LOG[a] + LOG[b]];
+      }
+      function rsPoly(ecLen) {
+        let poly = [1];
+        for (let i = 0; i < ecLen; i++) {
+          const next = new Array(poly.length + 1).fill(0);
+          for (let j = 0; j < poly.length; j++) {
+            next[j] ^= poly[j];
+            next[j + 1] ^= gfMul(poly[j], EXP[i]);
+          }
+          poly = next;
+        }
+        return poly.slice(1);
+      }
+      function rsEncode(data, ecLen) {
+        const gen = rsPoly(ecLen);
+        const ecc = new Array(ecLen).fill(0);
+        for (let i = 0; i < data.length; i++) {
+          const factor = data[i] ^ ecc[0];
+          ecc.shift(); ecc.push(0);
+          for (let j = 0; j < ecLen; j++) ecc[j] ^= gfMul(gen[j], factor);
+        }
+        return ecc;
+      }
+      const VERSIONS = [
+        null,
+        { ver: 1, total: 26, ec: 7, blocks: 1 },
+        { ver: 2, total: 44, ec: 10, blocks: 1 },
+        { ver: 3, total: 70, ec: 15, blocks: 1 },
+        { ver: 4, total: 100, ec: 20, blocks: 1 },
+        { ver: 5, total: 134, ec: 26, blocks: 1 },
+        { ver: 6, total: 172, ec: 18, blocks: 2 },
+        { ver: 7, total: 196, ec: 20, blocks: 2 },
+        { ver: 8, total: 242, ec: 24, blocks: 2 },
+        { ver: 9, total: 292, ec: 30, blocks: 2 },
+        { ver: 10, total: 346, ec: 18, blocks: 4 }
+      ];
+
+      function buildMatrix(text) {
+        const bytes = Array.from(new TextEncoder().encode(text));
+        let spec = null;
+        for (let v = 1; v <= 10; v++) {
+          const s = VERSIONS[v];
+          const dataCap = s.total - s.ec * s.blocks;
+          const lenBytes = v < 10 ? 1 : 2;
+          const maxPayloadBytes = Math.floor((dataCap * 8 - 4 - lenBytes * 8) / 8);
+          if (bytes.length <= maxPayloadBytes) {
+            spec = Object.assign({ dataCap, lenBytes }, s);
+            break;
+          }
+        }
+        if (!spec) throw new Error("Nội dung QR quá dài.");
+
+        const bits = [];
+        const pushBits = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+        pushBits(0b0100, 4);
+        pushBits(bytes.length, spec.lenBytes * 8);
+        bytes.forEach(b => pushBits(b, 8));
+        const maxBits = spec.dataCap * 8;
+        for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const dataCw = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let byte = 0;
+          for (let j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+          dataCw.push(byte);
+        }
+        const padBytes = [0xEC, 0x11];
+        let pIdx = 0;
+        while (dataCw.length < spec.dataCap) { dataCw.push(padBytes[pIdx % 2]); pIdx++; }
+
+        const baseLen = Math.floor(spec.dataCap / spec.blocks);
+        const extra = spec.dataCap % spec.blocks;
+        const dataBlocks = [], eccBlocks = [];
+        let offset = 0;
+        for (let b = 0; b < spec.blocks; b++) {
+          const bLen = baseLen + (b < extra ? 1 : 0);
+          const blk = dataCw.slice(offset, offset + bLen);
+          offset += bLen;
+          dataBlocks.push(blk);
+          eccBlocks.push(rsEncode(blk, spec.ec));
+        }
+
+        const interleaved = [];
+        const maxDataLen = Math.max.apply(null, dataBlocks.map(x => x.length));
+        for (let i = 0; i < maxDataLen; i++) {
+          for (let b = 0; b < dataBlocks.length; b++) if (i < dataBlocks[b].length) interleaved.push(dataBlocks[b][i]);
+        }
+        for (let i = 0; i < spec.ec; i++) {
+          for (let b = 0; b < eccBlocks.length; b++) interleaved.push(eccBlocks[b][i]);
+        }
+
+        const finalBits = [];
+        interleaved.forEach(cw => { for (let i = 7; i >= 0; i--) finalBits.push((cw >> i) & 1); });
+
+        const size = spec.ver * 4 + 17;
+        const grid = Array.from({ length: size }, () => new Array(size).fill(null));
+        const reserved = Array.from({ length: size }, () => new Array(size).fill(false));
+
+        function setFinder(r0, c0) {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const rr = r0 + r, cc = c0 + c;
+              if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+              reserved[rr][cc] = true;
+              const onBorder = (r === 0 || r === 6 || c === 0 || c === 6);
+              const inCore = (r >= 2 && r <= 4 && c >= 2 && c <= 4);
+              grid[rr][cc] = (onBorder || inCore) ? 1 : 0;
+            }
+          }
+        }
+        setFinder(0, 0); setFinder(0, size - 7); setFinder(size - 7, 0);
+
+        if (spec.ver >= 2) {
+          const alignPos = spec.ver === 2 ? [18] : (spec.ver === 3 ? [22] : (spec.ver === 4 ? [26] : (spec.ver === 5 ? [30] : (spec.ver === 6 ? [34] : (spec.ver === 7 ? [22, 38] : (spec.ver === 8 ? [24, 42] : (spec.ver === 9 ? [26, 46] : [28, 50])))))));
+          alignPos.forEach(ar => alignPos.forEach(ac => {
+            if (reserved[ar][ac]) return;
+            for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) {
+              reserved[ar + r][ac + c] = true;
+              const dist = Math.max(Math.abs(r), Math.abs(c));
+              grid[ar + r][ac + c] = (dist === 2 || dist === 0) ? 1 : 0;
+            }
+          }));
+        }
+
+        for (let i = 8; i < size - 8; i++) {
+          if (!reserved[6][i]) { grid[6][i] = (i % 2 === 0) ? 1 : 0; reserved[6][i] = true; }
+          if (!reserved[i][6]) { grid[i][6] = (i % 2 === 0) ? 1 : 0; reserved[i][6] = true; }
+        }
+        grid[size - 8][8] = 1; reserved[size - 8][8] = true;
+
+        for (let i = 0; i < 9; i++) { if (i < size) { reserved[8][i] = true; reserved[i][8] = true; } }
+        for (let i = 0; i < 8; i++) { reserved[8][size - 1 - i] = true; reserved[size - 1 - i][8] = true; }
+
+        let bitIdx = 0, dirUp = true;
+        for (let col = size - 1; col > 0; col -= 2) {
+          if (col === 6) col = 5;
+          for (let step = 0; step < size; step++) {
+            const row = dirUp ? (size - 1 - step) : step;
+            for (let cOffset = 0; cOffset < 2; cOffset++) {
+              const c = col - cOffset;
+              if (!reserved[row][c]) {
+                const bit = bitIdx < finalBits.length ? finalBits[bitIdx++] : 0;
+                grid[row][c] = ((row + c) % 2 === 0) ? (bit ^ 1) : bit;
+              }
+            }
+          }
+          dirUp = !dirUp;
+        }
+
+        const fmtVal = 0x77C2;
+        const fmtBits = [];
+        for (let i = 14; i >= 0; i--) fmtBits.push((fmtVal >> i) & 1);
+        const horCoords = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+        for (let i = 0; i < 15; i++) grid[horCoords[i][0]][horCoords[i][1]] = fmtBits[i];
+        for (let i = 0; i < 8; i++) grid[size - 1 - i][8] = fmtBits[i];
+        for (let i = 0; i < 7; i++) grid[8][size - 7 + i] = fmtBits[8 + i];
+        return grid;
+      }
+
+      function renderToCanvas(canvas, text) {
+        const matrix = buildMatrix(text);
+        const n = matrix.length, scale = 6, quiet = 4, totalPx = (n + quiet * 2) * scale;
+        canvas.width = totalPx; canvas.height = totalPx;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, totalPx, totalPx);
+        ctx.fillStyle = "#0F172A";
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (matrix[r][c] === 1) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+      }
+
+      return { renderToCanvas };
+    })();
+
+    function openQrFeeModal(maHV) {
+      let member = null;
+      if (maHV) member = APP_STATE.members.find(x => x.maHV === maHV);
+      else if (APP_STATE.user && APP_STATE.user.ownMaHV) member = APP_STATE.members.find(x => x.maHV === APP_STATE.user.ownMaHV);
+
+      const codeStr = member ? member.maHV : "";
+      const nameStr = member ? member.hoTen : (APP_STATE.user ? APP_STATE.user.name : "");
+      const stageStr = member ? (member.ngheDanh || "") : "";
+      const phoneStr = member ? (member.dienThoai || "") : "";
+      const yr = APP_STATE.selectedFeeYear || String(new Date().getFullYear());
+      const defaultMemo = `HP ${yr}${codeStr ? " " + codeStr : ""} ${nameStr}`.trim();
+
+      document.getElementById("qrMemberCode").value = codeStr;
+      document.getElementById("qrMemberName").value = nameStr;
+      document.getElementById("qrMemberStage").value = stageStr;
+      document.getElementById("qrMemberZalo").value = phoneStr;
+      document.getElementById("qrFeeYear").value = yr;
+      document.getElementById("qrFeeAmount").value = "600000";
+      document.getElementById("qrTransferMemo").value = defaultMemo;
+      document.getElementById("zaloPreviewBox").style.display = "none";
+      document.getElementById("zaloPreviewBox").textContent = "";
+
+      syncQrFormVisibilityForRole();
+      refreshVietQrImage();
+      document.getElementById("qrFeeModalBackdrop").style.display = "flex";
+      const qb = document.querySelector("#qrFeeModalBackdrop .modal-body");
+      if (qb) qb.scrollTop = 0;
+    }
+
+    function closeQrFeeModal() {
+      document.getElementById("qrFeeModalBackdrop").style.display = "none";
+    }
+
+    function refreshVietQrImage() {
+      const amt = document.getElementById("qrFeeAmount").value;
+      const memo = document.getElementById("qrTransferMemo").value;
+      const payload = buildVietQrPayload("970415", "110000001545", amt, memo);
+      const canvas = document.getElementById("vietQrCanvas");
+      try {
+        MiniQR.renderToCanvas(canvas, payload);
+      } catch (e) {
+        MiniQR.renderToCanvas(canvas, buildVietQrPayload("970415", "110000001545", amt, "HOI PHI HOI NHAC SI VIET NAM"));
+      }
+    }
+
+    function copyTextValue(val, label) {
+      const s = String(val || "");
+      if (!s) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(s)
+          .then(() => showToast("Đã sao chép " + label + "!", "success"))
+          .catch(() => prompt("Sao chép " + label + ":", s));
+      } else {
+        prompt("Sao chép " + label + ":", s);
+      }
+    }
+
+    function syncQrFormVisibilityForRole() {
+      const role = APP_STATE.user ? APP_STATE.user.role : "";
+      const canConfirm = (role === "VAN_PHONG" || role === "ADMIN");
+      const formEl = document.getElementById("feeZaloForm");
+      if (formEl) formEl.style.display = canConfirm ? "block" : "none";
+    }
+
+    function openPublicQrFeeModal() {
+      const yr = APP_STATE.selectedFeeYear || String(new Date().getFullYear());
+      document.getElementById("qrMemberCode").value = "";
+      document.getElementById("qrMemberName").value = "";
+      document.getElementById("qrMemberStage").value = "";
+      document.getElementById("qrMemberZalo").value = "";
+      document.getElementById("qrFeeYear").value = yr;
+      document.getElementById("qrFeeAmount").value = "600000";
+      document.getElementById("qrTransferMemo").value = "HP " + yr + " HOI VIEN";
+      const box = document.getElementById("zaloPreviewBox");
+      box.style.display = "block";
+      box.textContent = "Sau khi chuyển khoản thành công, Văn phòng Hội Nhạc sĩ Việt Nam sẽ đối soát và cập nhật trạng thái ĐÃ NỘP trên hệ thống, đồng thời gửi xác nhận tới số Zalo của anh/chị.";
+      syncQrFormVisibilityForRole();
+      refreshVietQrImage();
+      document.getElementById("qrFeeModalBackdrop").style.display = "flex";
+      const qb = document.querySelector("#qrFeeModalBackdrop .modal-body");
+      if (qb) qb.scrollTop = 0;
+    }
+
+    function submitFeeReceiptZalo(e) {
+      e.preventDefault();
+      const info = {
+        maHV: document.getElementById("qrMemberCode").value.trim(),
+        hoTen: document.getElementById("qrMemberName").value.trim(),
+        ngheDanh: document.getElementById("qrMemberStage").value.trim(),
+        zaloPhone: document.getElementById("qrMemberZalo").value.trim(),
+        year: document.getElementById("qrFeeYear").value,
+        amount: document.getElementById("qrFeeAmount").value,
+        memo: document.getElementById("qrTransferMemo").value.trim(),
+        bankAccount: "110000001545 - VietinBank (Cần cập nhật STK HNSVN)"
+      };
+      const roleNow = APP_STATE.user ? APP_STATE.user.role : "";
+      if (roleNow !== "VAN_PHONG" && roleNow !== "ADMIN") {
+        showToast("Chỉ tài khoản Văn phòng Hội mới được bấm xác nhận đã nhận tiền và gửi tin nhắn Zalo.", "error");
+        return;
+      }
+      showLoading("Đang xử lý xác nhận hội phí & tin nhắn Zalo...");
+      callServer("confirmFeeTransferAndNotifyZalo", [APP_STATE.user.token, info])
+        .then((res) => {
+          hideLoading();
+          if (res && res.ok) {
+            showToast(res.message, "success");
+            const box = document.getElementById("zaloPreviewBox");
+            box.style.display = "block";
+            box.textContent =
+              "Số Zalo nhận tin: " + (res.zaloPhone || "(Chưa có SĐT)") + "\n" +
+              "Trạng thái: " + res.status + "\n\n" +
+              "Nội dung tin nhắn Zalo:\n" + res.zaloMessage;
+            loadDashboard();
+          }
+        })
+        .catch((err) => {
+          hideLoading();
+          showToast((err && err.message) || "Không thể ghi nhận thông tin.", "error");
+        });
+    }
+
+    // ==================== THỐNG KÊ CHÚC THỌ ====================
+    let LONGEVITY_STATE = { bucketFilter: "ALL", currentList: [] };
+
+    function getLongevityBucket(age) {
+      if (age === 70) return "70";
+      if (age === 75) return "75";
+      if (age === 80) return "80";
+      if (age === 85) return "85";
+      if (age >= 90) return "90+";
+      return null;
+    }
+
+    function openLongevityModal() {
+      const yrInput = document.getElementById("longevityYearInput");
+      if (yrInput && !yrInput.value) yrInput.value = String(new Date().getFullYear());
+      const brSel = document.getElementById("longevityBranchFilter");
+      if (brSel) {
+        const prev = brSel.value || "ALL";
+        brSel.innerHTML = `<option value="ALL">-- Tất cả Chi hội --</option>`;
+        APP_STATE.chiHoiList.forEach(ch => {
+          brSel.innerHTML += `<option value="${escapeHtml(ch.maChiHoi)}">${escapeHtml(ch.maChiHoi + " - " + ch.tenChiHoi)}</option>`;
+        });
+        brSel.value = prev;
+      }
+      LONGEVITY_STATE.bucketFilter = "ALL";
+      renderLongevityStats();
+      document.getElementById("longevityModalBackdrop").style.display = "flex";
+    }
+
+    function closeLongevityModal() {
+      document.getElementById("longevityModalBackdrop").style.display = "none";
+    }
+
+    function setLongevityBucket(bucket) {
+      LONGEVITY_STATE.bucketFilter = bucket;
+      renderLongevityStats();
+    }
+
+    function renderLongevityStats() {
+      const yrInput = document.getElementById("longevityYearInput");
+      const targetYear = parseInt((yrInput && yrInput.value) || String(new Date().getFullYear()), 10) || new Date().getFullYear();
+      const brFilter = (document.getElementById("longevityBranchFilter") || {}).value || "ALL";
+
+      const counts = { ALL: 0, "70": 0, "75": 0, "80": 0, "85": 0, "90+": 0 };
+      const allMatched = [];
+
+      APP_STATE.members.forEach(m => {
+        const stLow = String(m.trangThai || "").toLowerCase();
+        if (stLow.includes("đã mất") || stLow.includes("mất")) return;
+        if (brFilter !== "ALL" && m.maChiHoi !== brFilter) return;
+        const ns = parseInt(m.namSinh, 10);
+        if (!ns || ns < 1900 || ns > targetYear) return;
+        const age = targetYear - ns;
+        const bucket = getLongevityBucket(age);
+        if (!bucket) return;
+        counts.ALL++; counts[bucket]++;
+        allMatched.push(Object.assign({}, m, { age: age, bucket: bucket }));
+      });
+
+      const orderRank = { "90+": 1, "85": 2, "80": 3, "75": 4, "70": 5 };
+      allMatched.sort((a, b) => {
+        if (orderRank[a.bucket] !== orderRank[b.bucket]) return orderRank[a.bucket] - orderRank[b.bucket];
+        if (b.age !== a.age) return b.age - a.age;
+        return String(a.hoTen || "").localeCompare(String(b.hoTen || ""), "vi");
+      });
+
+      const filtered = LONGEVITY_STATE.bucketFilter === "ALL" ? allMatched : allMatched.filter(x => x.bucket === LONGEVITY_STATE.bucketFilter);
+      LONGEVITY_STATE.currentList = filtered;
+
+      const grid = document.getElementById("longevityStatsGrid");
+      const cards = [
+        { key: "ALL", label: "Tổng chúc thọ", count: counts.ALL },
+        { key: "70", label: "Tuổi tròn 70", count: counts["70"] },
+        { key: "75", label: "Tuổi tròn 75", count: counts["75"] },
+        { key: "80", label: "Tuổi tròn 80", count: counts["80"] },
+        { key: "85", label: "Tuổi tròn 85", count: counts["85"] },
+        { key: "90+", label: "Từ 90+ tuổi", count: counts["90+"] }
+      ];
+      grid.innerHTML = cards.map(c => `
+        <div class="l-stat-card ${LONGEVITY_STATE.bucketFilter === c.key ? "active" : ""}" onclick="setLongevityBucket('${c.key}')">
+          <div class="l-stat-label">${c.label}</div>
+          <div class="l-stat-num">${c.count}</div>
+        </div>
+      `).join("");
+
+      const tbody = document.getElementById("longevityTableBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:24px;color:#64748B;">Không có hội viên nào thuộc diện chúc thọ đã chọn trong năm ${targetYear}.</td></tr>`;
+        return;
+      }
+
+      const badgeClass = (b) => b === "70" ? "badge-age-70" : (b === "75" ? "badge-age-75" : (b === "80" ? "badge-age-80" : (b === "85" ? "badge-age-85" : "badge-age-90")));
+      tbody.innerHTML = filtered.map((m, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${escapeHtml(m.maHV)}</strong></td>
+          <td><strong>${escapeHtml(m.hoTen)}</strong></td>
+          <td>${m.ngheDanh ? `<span style="font-style:italic;color:#7A1C1C;">${escapeHtml(m.ngheDanh)}</span>` : "—"}</td>
+          <td>${escapeHtml(m.namSinh)}</td>
+          <td><strong>${m.age}</strong></td>
+          <td><span class="badge ${badgeClass(m.bucket)}">${m.bucket === "90+" ? "Từ 90+ tuổi" : ("Tròn " + m.bucket + " tuổi")}</span></td>
+          <td><span class="badge badge-branch">${escapeHtml(m.maChiHoi)}</span> ${escapeHtml(m.tenChiHoi)}</td>
+          <td>${m.dienThoai ? `<a class="phone-link" href="tel:${escapeHtml(m.dienThoai)}">${escapeHtml(m.dienThoai)}</a>` : "—"}</td>
+          <td style="font-size:13px;max-width:210px;">${escapeHtml(m.diaChi || "—")}</td>
+        </tr>
+      `).join("");
+    }
+
+    function exportLongevityCSV() {
+      const targetYear = (document.getElementById("longevityYearInput") || {}).value || String(new Date().getFullYear());
+      const rows = LONGEVITY_STATE.currentList || [];
+      if (!rows.length) {
+        showToast("Không có dữ liệu chúc thọ để xuất CSV.", "error");
+        return;
+      }
+      const headers = [
+        "STT", "Mã HV", "Họ và tên", "Nghệ danh", "Năm sinh",
+        "Tuổi năm " + targetYear, "Mức chúc thọ", "Mã Chi hội", "Tên Chi hội",
+        "Chuyên ngành", "Danh hiệu", "Số điện thoại", "Địa chỉ / Đơn vị", "Trạng thái"
+      ];
+      const csvLines = [headers.join(",")];
+      rows.forEach((m, i) => {
+        const level = m.bucket === "90+" ? "Từ 90 tuổi trở lên" : ("Tuổi tròn " + m.bucket);
+        const vals = [
+          i + 1, m.maHV, m.hoTen, m.ngheDanh, m.namSinh,
+          m.age, level, m.maChiHoi, m.tenChiHoi,
+          m.chuyenNganh, m.danhHieu, m.dienThoai ? `="${m.dienThoai}"` : "", m.diaChi, m.trangThai
+        ].map(v => `"${String(v || "").replace(/"/g, '""')}"`);
+        csvLines.push(vals.join(","));
+      });
+      const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Danh_sach_Chuc_tho_Hoi_Nhac_si_Viet_Nam_Nam_" + targetYear + ".csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Đã xuất danh sách chúc thọ năm " + targetYear + " thành công!", "success");
+    }
+  </script>
+
+  <!-- MODAL CHUYỂN HỘI PHÍ (QR) & XÁC NHẬN ZALO -->
+  <div class="modal-backdrop" id="qrFeeModalBackdrop">
+    <div class="qr-modal-box">
+      <div class="modal-header">
+        <h3>Chuyển Hội phí — Hội Nhạc sĩ Việt Nam</h3>
+        <button type="button" class="modal-close" onclick="closeQrFeeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="qr-card-info">
+          <div class="qr-row">
+            <span><strong>Đơn vị thụ hưởng:</strong></span>
+            <strong>HỘI NHẠC SĨ VIỆT NAM</strong>
+          </div>
+          <div class="qr-row">
+            <span><strong>Ngân hàng:</strong></span>
+            <span>VietinBank (BIN 970415 — Cần kiểm tra lại)</span>
+          </div>
+          <div class="qr-row">
+            <span><strong>Số tài khoản:</strong></span>
+            <span>
+              <strong style="font-size:15px;color:#7A1C1C;" id="displayBankAcc">110000001545</strong>
+              <button type="button" class="btn btn-outline btn-sm" style="margin-left:6px;padding:3px 8px;font-size:12px;" onclick="copyTextValue('110000001545', 'Số tài khoản')">Sao chép STK</button>
+            </span>
+          </div>
+          <div class="qr-row">
+            <span><strong>Mức hội phí tham khảo:</strong></span>
+            <span>50.000đ/tháng (600.000đ/năm)</span>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="qrMemberCode">Mã hội viên</label>
+            <input type="text" id="qrMemberCode" class="form-control" placeholder="VD: HV001" oninput="refreshVietQrImage()">
+          </div>
+          <div class="form-group">
+            <label for="qrMemberName">Họ và tên nhạc sĩ / nghệ sĩ *</label>
+            <input type="text" id="qrMemberName" class="form-control" required oninput="refreshVietQrImage()">
+          </div>
+          <div class="form-group">
+            <label for="qrMemberStage">Nghệ danh</label>
+            <input type="text" id="qrMemberStage" class="form-control" placeholder="Nếu có">
+          </div>
+          <div class="form-group">
+            <label for="qrMemberZalo">Số Zalo nhận tin xác nhận *</label>
+            <input type="text" id="qrMemberZalo" class="form-control" placeholder="09xxxxxxxx" required>
+          </div>
+          <div class="form-group">
+            <label for="qrFeeYear">Năm đóng hội phí</label>
+            <select id="qrFeeYear" class="form-control" onchange="refreshVietQrImage()">
+              <option value="2026">Năm 2026</option>
+              <option value="2027" selected>Năm 2027</option>
+              <option value="2028">Năm 2028</option>
+              <option value="2029">Năm 2029</option>
+              <option value="2030">Năm 2030</option>
+              <option value="2031">Năm 2031</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="qrFeeAmount">Số tiền chuyển (VNĐ)</label>
+            <input type="number" id="qrFeeAmount" class="form-control" value="600000" step="50000" oninput="refreshVietQrImage()">
+          </div>
+          <div class="form-group full-span">
+            <label for="qrTransferMemo">Nội dung chuyển khoản</label>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="qrTransferMemo" class="form-control" oninput="refreshVietQrImage()">
+              <button type="button" class="btn btn-outline btn-sm" onclick="copyTextValue(document.getElementById('qrTransferMemo').value, 'nội dung chuyển khoản')">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="qr-canvas-wrap">
+          <div style="font-size:13px;font-weight:700;color:#7A1C1C;margin-bottom:6px;">Quét mã QR chuyển khoản nhanh</div>
+          <canvas id="vietQrCanvas"></canvas>
+          <div style="font-size:12px;color:#64748B;margin-top:4px;text-align:center;">
+            Mở ứng dụng ngân hàng hoặc ví điện tử trên điện thoại để quét mã QR.
+          </div>
+        </div>
+
+        <form id="feeZaloForm" onsubmit="submitFeeReceiptZalo(event)">
+          <button type="submit" id="btnSubmitFeeZalo" class="btn btn-primary btn-block">
+            Xác nhận nhận tiền &amp; Gửi tin nhắn Zalo
+          </button>
+        </form>
+
+        <div class="zalo-preview-box" id="zaloPreviewBox"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeQrFeeModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL THỐNG KÊ CHÚC THỌ HỘI VIÊN -->
+  <div class="modal-backdrop" id="longevityModalBackdrop">
+    <div class="longevity-modal-box">
+      <div class="modal-header">
+        <h3>Thống kê Hội viên Chúc thọ (Tuổi tròn 70, 75, 80, 85 &amp; 90+)</h3>
+        <button type="button" class="modal-close" onclick="closeLongevityModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label for="longevityYearInput" style="font-size:13.5px;font-weight:700;color:#7A1C1C;">Năm chúc thọ:</label>
+            <input type="number" id="longevityYearInput" class="form-control" style="width:105px;padding:6px 10px;font-weight:700;" min="2020" max="2100" onchange="renderLongevityStats()" oninput="renderLongevityStats()">
+            <select id="longevityBranchFilter" class="form-control" style="width:auto;min-width:190px;padding:6px 10px;" onchange="renderLongevityStats()">
+              <option value="ALL">-- Tất cả Chi hội --</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-gold btn-sm" onclick="exportLongevityCSV()">Xuất CSV Chúc thọ</button>
+        </div>
+
+        <div style="font-size:12.5px;color:#475569;margin-bottom:10px;">
+          Tự động lọc các nhạc sĩ, nghệ sĩ <strong>đang còn sinh hoạt / công tác / nghỉ hưu</strong> (đã loại trừ hội viên <em>Đã mất</em>) đạt tuổi tròn <strong>70, 75, 80, 85</strong> hoặc từ <strong>90 tuổi trở lên</strong> tính theo năm đã chọn. Bấm vào từng ô bên dưới để lọc nhanh theo nhóm tuổi:
+        </div>
+
+        <div class="longevity-stats-grid" id="longevityStatsGrid"></div>
+
+        <div style="overflow-x:auto;border:1px solid #E2E8F0;border-radius:10px;">
+          <table style="min-width:820px;">
+            <thead>
+              <tr>
+                <th>STT</th>
+                <th>Mã HV</th>
+                <th>Họ và tên</th>
+                <th>Nghệ danh</th>
+                <th>Năm sinh</th>
+                <th>Tuổi</th>
+                <th>Mức chúc thọ</th>
+                <th>Chi hội</th>
+                <th>Điện thoại</th>
+                <th>Địa chỉ / Đơn vị</th>
+              </tr>
+            </thead>
+            <tbody id="longevityTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeLongevityModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
