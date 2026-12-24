@@ -667,6 +667,7 @@
         <div class="login-emblem">♪</div>
         <h1>Hội Nhạc sĩ Việt Nam</h1>
         <p>Hệ thống Quản lý Hội viên &amp; các Chi hội (Nhiệm kỳ 2026–2031)</p>
+        <p style="font-size:11.5px;color:#7A1C1C;margin-top:4px;">API: <code>AKfycbweh...exec</code> • Bản GitHub Pages</p>
       </div>
 
       <div class="zalo-alert" id="zaloNoticeBox">
@@ -1071,14 +1072,15 @@
     }
 
     function getCleanWebAppEndpoint() {
-      if (WEB_APP_URL && WEB_APP_URL.startsWith("http") && !WEB_APP_URL.includes("https://script.google.com/macros/s/AKfycbwehVS3qBlmR-HGtMkV06_knG3hSPBNSBGWcmU-wsoEJ0OH8_12mHei8d-qYyzdK01g/exec")) {
-        return WEB_APP_URL;
+      const configured = String(WEB_APP_URL || "").trim();
+      if (configured.startsWith("https://script.google.com/macros/s/") && configured.endsWith("/exec")) {
+        return configured;
       }
       const loc = window.location.href.split("?")[0].split("#")[0];
       if (loc.includes("script.google.com")) {
         return loc;
       }
-      return "";
+      return "https://script.google.com/macros/s/AKfycbwehVS3qBlmR-HGtMkV06_knG3hSPBNSBGWcmU-wsoEJ0OH8_12mHei8d-qYyzdK01g/exec";
     }
 
     function copyAppLink() {
