@@ -383,17 +383,24 @@
       max-height: 68vh;
     }
 
-    table { width: 100%; border-collapse: collapse; min-width: 980px; }
+    #desktopTableWrap table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      min-width: 1120px;
+    }
 
     th {
       background: #F8FAFC;
       color: #1E293B;
       font-weight: 700;
-      font-size: 12.5px;
+      font-size: 12px;
       text-align: left;
-      padding: 9px 8px;
+      padding: 9px 7px;
       border-bottom: 2px solid #E2E8F0;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .table-wrap thead th {
@@ -403,20 +410,32 @@
     }
 
     td {
-      padding: 8px 8px;
+      padding: 8px 7px;
       border-bottom: 1px solid #F1F5F9;
-      font-size: 13px;
+      font-size: 12.5px;
       vertical-align: middle;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
-    #desktopTableWrap th:nth-child(1), #desktopTableWrap td:nth-child(1),
-    #desktopTableWrap th:nth-child(4), #desktopTableWrap td:nth-child(4),
-    #desktopTableWrap th:nth-child(5), #desktopTableWrap td:nth-child(5),
-    #desktopTableWrap th:nth-child(8), #desktopTableWrap td:nth-child(8),
-    #desktopTableWrap th:nth-child(10), #desktopTableWrap td:nth-child(10),
-    #desktopTableWrap th:nth-child(11), #desktopTableWrap td:nth-child(11),
-    #desktopTableWrap th:nth-child(12), #desktopTableWrap td:nth-child(12) {
-      white-space: nowrap;
+    #desktopTableWrap th:nth-child(1), #desktopTableWrap td:nth-child(1) { width: 72px; white-space: nowrap; }
+    #desktopTableWrap th:nth-child(2), #desktopTableWrap td:nth-child(2) { width: 125px; }
+    #desktopTableWrap th:nth-child(3), #desktopTableWrap td:nth-child(3) { width: 88px; }
+    #desktopTableWrap th:nth-child(4), #desktopTableWrap td:nth-child(4) { width: 64px; white-space: nowrap; }
+    #desktopTableWrap th:nth-child(5), #desktopTableWrap td:nth-child(5) { width: 82px; white-space: nowrap; }
+    #desktopTableWrap th:nth-child(6), #desktopTableWrap td:nth-child(6) { width: 140px; }
+    #desktopTableWrap th:nth-child(7), #desktopTableWrap td:nth-child(7) { width: 115px; max-width: 115px; }
+    #desktopTableWrap th:nth-child(8), #desktopTableWrap td:nth-child(8) { width: 96px; white-space: nowrap; }
+    #desktopTableWrap th:nth-child(9), #desktopTableWrap td:nth-child(9) { width: 145px; }
+    #desktopTableWrap th:nth-child(10), #desktopTableWrap td:nth-child(10) { width: 94px; white-space: nowrap; }
+    #desktopTableWrap th:nth-child(11), #desktopTableWrap td:nth-child(11) { width: 96px; white-space: nowrap; }
+    #desktopTableWrap th:nth-child(12), #desktopTableWrap td:nth-child(12) { width: 118px; white-space: nowrap; text-align: right; }
+
+    #desktopTableWrap td:nth-child(7) .badge {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      vertical-align: middle;
     }
 
     tr:hover td { background: #FAFAFA; }
@@ -1617,7 +1636,7 @@
             <td><span class="badge badge-branch">${escapeHtml(m.maChiHoi)}</span> <span style="font-size:13px;">${escapeHtml(m.tenChiHoi)}</span></td>
             <td>${awardTag}<span style="font-size:13px;">${escapeHtml(m.chucVu || "Hội viên")}</span></td>
             <td>${phoneHtml}</td>
-            <td style="max-width:220px;font-size:13px;">${escapeHtml(m.diaChi || "—")}${m.donVi ? `<br><small style="color:#475569;">ĐV: ${escapeHtml(m.donVi)}</small>` : ""}</td>
+            <td>${escapeHtml(m.diaChi || "—")}${m.donVi ? `<br><small style="color:#475569;">ĐV: ${escapeHtml(m.donVi)}</small>` : ""}</td>
             <td>${renderTrangThaiBadge(m.trangThai)}</td>
             <td>${renderHoiPhiControl(m)}</td>
             <td style="text-align:right;white-space:nowrap;">
