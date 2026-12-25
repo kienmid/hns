@@ -379,27 +379,44 @@
       border-radius: var(--radius);
       box-shadow: var(--shadow);
       border: 1px solid #E2E8F0;
-      overflow-x: auto;
+      overflow: auto;
+      max-height: 68vh;
     }
 
-    table { width: 100%; border-collapse: collapse; min-width: 1160px; }
+    table { width: 100%; border-collapse: collapse; min-width: 980px; }
 
     th {
       background: #F8FAFC;
       color: #1E293B;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 12.5px;
       text-align: left;
-      padding: 11px 12px;
+      padding: 9px 8px;
       border-bottom: 2px solid #E2E8F0;
       white-space: nowrap;
     }
 
+    .table-wrap thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
     td {
-      padding: 10px 12px;
+      padding: 8px 8px;
       border-bottom: 1px solid #F1F5F9;
-      font-size: 14px;
+      font-size: 13px;
       vertical-align: middle;
+    }
+
+    #desktopTableWrap th:nth-child(1), #desktopTableWrap td:nth-child(1),
+    #desktopTableWrap th:nth-child(4), #desktopTableWrap td:nth-child(4),
+    #desktopTableWrap th:nth-child(5), #desktopTableWrap td:nth-child(5),
+    #desktopTableWrap th:nth-child(8), #desktopTableWrap td:nth-child(8),
+    #desktopTableWrap th:nth-child(10), #desktopTableWrap td:nth-child(10),
+    #desktopTableWrap th:nth-child(11), #desktopTableWrap td:nth-child(11),
+    #desktopTableWrap th:nth-child(12), #desktopTableWrap td:nth-child(12) {
+      white-space: nowrap;
     }
 
     tr:hover td { background: #FAFAFA; }
