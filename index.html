@@ -685,6 +685,9 @@
           <input type="password" id="loginPin" class="form-control" placeholder="Nhập năm sinh (VD: 1975) hoặc mã PIN..." required>
         </div>
         <button type="submit" class="btn btn-primary btn-block">Đăng nhập hệ thống</button>
+        <div style="text-align:right;margin-top:8px;">
+          <button type="button" onclick="openForgotPwModal()" style="background:none;border:none;color:#7A1C1C;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;">Quên mật khẩu? Gửi yêu cầu đặt lại</button>
+        </div>
       </form>
 
       <div class="divider"><span>HOẶC TRA CỨU NHANH</span></div>
@@ -1169,6 +1172,7 @@
       members: [],
       filteredMembers: [],
       permissions: [],
+      resetRequests: [],
       stats: {}
     };
 
@@ -1290,6 +1294,7 @@
           APP_STATE.chiHoiList = res.chiHoiList || [];
           APP_STATE.members = res.members || [];
           APP_STATE.permissions = res.permissions || [];
+          APP_STATE.resetRequests = res.resetRequests || [];
           APP_STATE.stats = res.stats || {};
 
           document.getElementById("loginScreen").style.display = "none";
@@ -1299,6 +1304,9 @@
           populateChiHoiDropdowns();
           updateKPIs();
           applyFilters();
+          if (APP_STATE.user && APP_STATE.user.role === "HOI_VIEN" && APP_STATE.user.mustChangePassword) {
+            openChangePwModal(true);
+          }
         })
         .catch((err) => {
           hideLoading();
@@ -1323,6 +1331,7 @@
         actionBox.innerHTML = `
           <button type="button" class="btn btn-primary btn-sm" onclick="openAddMemberModal()">+ Thêm hội viên mới</button>
           <button type="button" class="btn btn-gold btn-sm" onclick="openPermModal()">Phân quyền truy cập</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openResetReqListModal()">Yêu cầu đặt lại MK (<span id="resetReqCountAdmin">0</span>)</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="openLongevityModal()">Thống kê Chúc thọ</button>
           <button type="button" class="btn btn-gold btn-sm" onclick="openQrFeeModal('')">Chuyển Hội phí (QR)</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="exportCSV()">Xuất file Excel/CSV</button>
@@ -1336,6 +1345,7 @@
           <button type="button" class="btn btn-primary btn-sm" onclick="openAddMemberModal()">+ Thêm hội viên mới</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="openLongevityModal()">Thống kê Chúc thọ</button>
           <button type="button" class="btn btn-gold btn-sm" onclick="openQrFeeModal('')">QR &amp; Xác nhận Zalo</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openResetReqListModal()">Yêu cầu đặt lại MK (<span id="resetReqCountVp">0</span>)</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="exportCSV()">Xuất danh sách CSV</button>
         `;
       } else if (u.role === "CHI_HOI_TRUONG") {
@@ -1355,6 +1365,7 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn btn-gold btn-sm" onclick="openQrFeeModal('${escapeHtml(u.ownMaHV || "")}')">Chuyển Hội phí (QR)</button>
             ${u.ownMaHV ? `<button type="button" class="btn btn-primary btn-sm" onclick="openEditMemberModal('${escapeHtml(u.ownMaHV)}')">Sửa hồ sơ của tôi</button>` : ""}
+            <button type="button" class="btn btn-outline btn-sm" onclick="openChangePwModal(false)">Đổi mật khẩu</button>
           </div>
         `;
         actionBox.innerHTML = ``;
@@ -1453,6 +1464,11 @@
       const yr = APP_STATE.selectedFeeYear;
       const paidMap = s.paidCountByYear || {};
       document.getElementById("kpiPaid").textContent = paidMap[yr] || 0;
+      const pendingReq = (APP_STATE.resetRequests || []).filter(r => r.status === "Chờ xử lý").length;
+      const elA = document.getElementById("resetReqCountAdmin");
+      const elV = document.getElementById("resetReqCountVp");
+      if (elA) elA.textContent = pendingReq;
+      if (elV) elV.textContent = pendingReq;
     }
 
     function canEditMember(member) {
@@ -2636,6 +2652,278 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" onclick="closeLongevityModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+
+  <script>
+    // ==================== v17: ĐỔI MẬT KHẨU RIÊNG & QUÊN MẬT KHẨU ====================
+    let FORCE_PW_CHANGE = false;
+
+    function openChangePwModal(isForced) {
+      FORCE_PW_CHANGE = Boolean(isForced);
+      document.getElementById("cpCurrent").value = "";
+      document.getElementById("cpNew").value = "";
+      document.getElementById("cpConfirm").value = "";
+      document.getElementById("cpCloseBtn").style.display = FORCE_PW_CHANGE ? "none" : "inline-block";
+      document.getElementById("cpCancelBtn").style.display = FORCE_PW_CHANGE ? "none" : "inline-flex";
+      document.getElementById("cpNoticeBox").innerHTML = FORCE_PW_CHANGE
+        ? "<strong>Lần đầu đăng nhập (hoặc vừa được đặt lại PIN):</strong> Vui lòng nhập <strong>Năm sinh / PIN tạm</strong> vào ô Mật khẩu hiện tại và đặt <strong>mật khẩu riêng tối thiểu 6 ký tự</strong> để bảo vệ tài khoản."
+        : "Nhập mật khẩu hiện tại (hoặc Năm sinh nếu chưa từng đổi) và chọn mật khẩu mới tối thiểu 6 ký tự.";
+      document.getElementById("changePwModalBackdrop").style.display = "flex";
+    }
+
+    function closeChangePwModal() {
+      if (FORCE_PW_CHANGE) {
+        showToast("Vui lòng đổi mật khẩu riêng trước khi tiếp tục.", "error");
+        return;
+      }
+      document.getElementById("changePwModalBackdrop").style.display = "none";
+    }
+
+    function submitChangePwForm(e) {
+      e.preventDefault();
+      const cur = document.getElementById("cpCurrent").value.trim();
+      const next = document.getElementById("cpNew").value.trim();
+      const conf = document.getElementById("cpConfirm").value.trim();
+      if (next.length < 6) {
+        showToast("Mật khẩu mới cần có ít nhất 6 ký tự.", "error");
+        return;
+      }
+      if (next !== conf) {
+        showToast("Mật khẩu mới và nhập lại chưa khớp.", "error");
+        return;
+      }
+      showLoading("Đang cập nhật mật khẩu...");
+      callServer("changeOwnPassword", [APP_STATE.user.token, cur, next])
+        .then((res) => {
+          hideLoading();
+          if (res && res.ok) {
+            FORCE_PW_CHANGE = false;
+            APP_STATE.user.mustChangePassword = false;
+            safeStorage.set(STORAGE_KEY, JSON.stringify(APP_STATE.user));
+            document.getElementById("changePwModalBackdrop").style.display = "none";
+            showToast(res.message || "Đổi mật khẩu thành công!", "success");
+          } else {
+            showToast((res && res.message) || "Không thể đổi mật khẩu.", "error");
+          }
+        })
+        .catch((err) => {
+          hideLoading();
+          showToast((err && err.message) || "Lỗi đổi mật khẩu.", "error");
+        });
+    }
+
+    function openForgotPwModal() {
+      document.getElementById("fpIdentifier").value = document.getElementById("loginId").value.trim();
+      document.getElementById("fpPhone").value = "";
+      document.getElementById("fpNote").value = "";
+      document.getElementById("forgotPwModalBackdrop").style.display = "flex";
+    }
+
+    function closeForgotPwModal() {
+      document.getElementById("forgotPwModalBackdrop").style.display = "none";
+    }
+
+    function submitForgotPwForm(e) {
+      e.preventDefault();
+      const identifier = document.getElementById("fpIdentifier").value.trim();
+      const phone = document.getElementById("fpPhone").value.trim();
+      const note = document.getElementById("fpNote").value.trim();
+      if (!identifier && !phone) {
+        showToast("Vui lòng nhập Mã HV hoặc Số điện thoại.", "error");
+        return;
+      }
+      showLoading("Đang gửi yêu cầu tới Văn phòng Hội...");
+      callServer("requestPasswordReset", [{ identifier, phone, note }])
+        .then((res) => {
+          hideLoading();
+          if (res && res.ok) {
+            closeForgotPwModal();
+            showToast(res.message || "Đã gửi yêu cầu đặt lại mật khẩu!", "success");
+          } else {
+            showToast((res && res.message) || "Không gửi được yêu cầu.", "error");
+          }
+        })
+        .catch((err) => {
+          hideLoading();
+          showToast((err && err.message) || "Lỗi gửi yêu cầu.", "error");
+        });
+    }
+
+    function openResetReqListModal() {
+      const role = APP_STATE.user ? APP_STATE.user.role : "";
+      if (role !== "ADMIN" && role !== "VAN_PHONG") return;
+      renderResetReqTable();
+      document.getElementById("resetReqModalBackdrop").style.display = "flex";
+    }
+
+    function closeResetReqListModal() {
+      document.getElementById("resetReqModalBackdrop").style.display = "none";
+    }
+
+    function renderResetReqTable() {
+      const tbody = document.getElementById("resetReqTableBody");
+      const list = APP_STATE.resetRequests || [];
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:#64748B;">Chưa có yêu cầu đặt lại mật khẩu nào.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(r => {
+        const isPending = r.status === "Chờ xử lý";
+        return `
+          <tr>
+            <td style="font-size:12.5px;">${escapeHtml(r.time)}</td>
+            <td><strong>${escapeHtml(r.maHV)}</strong></td>
+            <td>${escapeHtml(r.hoTen)}</td>
+            <td>${r.phone ? `<a class="phone-link" href="tel:${escapeHtml(r.phone)}">${escapeHtml(r.phone)}</a>` : "—"}</td>
+            <td>
+              <span class="badge ${isPending ? "badge-unpaid" : "badge-paid"}">${escapeHtml(r.status)}</span>
+              ${r.note ? `<div style="font-size:12px;color:#475569;margin-top:2px;">${escapeHtml(r.note)}</div>` : ""}
+            </td>
+            <td style="text-align:right;white-space:nowrap;">
+              ${isPending && /^HV\d+$/i.test(r.maHV)
+                ? `<button type="button" class="btn btn-primary btn-sm" onclick="handleApproveReset('${escapeHtml(r.maHV)}', ${r.rowIndex})">Cấp PIN tạm</button>`
+                : `<small style="color:#64748B;">${escapeHtml(r.handler || "—")}</small>`}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function handleApproveReset(maHV, reqRowIndex) {
+      if (!confirm("Xác nhận đặt lại mật khẩu và cấp mã PIN tạm 6 số cho hội viên " + maHV + "?")) return;
+      showLoading("Đang tạo PIN tạm...");
+      callServer("adminResetMemberPassword", [APP_STATE.user.token, maHV, reqRowIndex || 0])
+        .then((res) => {
+          hideLoading();
+          if (res && res.ok) {
+            alert(
+              "ĐÃ CẤP MÃ PIN TẠM THÀNH CÔNG\n\n" +
+              "Mã HV: " + res.maHV + "\n" +
+              "PIN tạm (bắt buộc đổi khi đăng nhập): " + res.tempPin + "\n\n" +
+              "Vui lòng gửi mã PIN tạm này cho hội viên qua SĐT/Zalo đã xác minh."
+            );
+            loadDashboard();
+            setTimeout(renderResetReqTable, 700);
+          } else {
+            showToast((res && res.message) || "Không thể đặt lại mật khẩu.", "error");
+          }
+        })
+        .catch((err) => {
+          hideLoading();
+          showToast((err && err.message) || "Lỗi đặt lại mật khẩu.", "error");
+        });
+    }
+
+    function submitManualResetPw(e) {
+      e.preventDefault();
+      const maHV = document.getElementById("manualResetMaHV").value.trim().toUpperCase();
+      if (!/^HV\d+$/i.test(maHV)) {
+        showToast("Vui lòng nhập đúng Mã HV (ví dụ: HV0319).", "error");
+        return;
+      }
+      handleApproveReset(maHV, 0);
+      document.getElementById("manualResetMaHV").value = "";
+    }
+  </script>
+
+  <!-- MODAL ĐỔI MẬT KHẨU RIÊNG (HỘI VIÊN) -->
+  <div class="modal-backdrop" id="changePwModalBackdrop">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <h3>Đổi mật khẩu cá nhân</h3>
+        <button type="button" class="modal-close" id="cpCloseBtn" onclick="closeChangePwModal()">&times;</button>
+      </div>
+      <form onsubmit="submitChangePwForm(event)">
+        <div class="modal-body">
+          <div id="cpNoticeBox" style="background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;padding:9px 12px;border-radius:8px;font-size:13px;margin-bottom:12px;"></div>
+          <div class="form-group">
+            <label for="cpCurrent">Mật khẩu hiện tại (hoặc Năm sinh nếu lần đầu) *</label>
+            <input type="password" id="cpCurrent" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="cpNew">Mật khẩu mới (tối thiểu 6 ký tự) *</label>
+            <input type="password" id="cpNew" class="form-control" minlength="6" required>
+          </div>
+          <div class="form-group">
+            <label for="cpConfirm">Nhập lại mật khẩu mới *</label>
+            <input type="password" id="cpConfirm" class="form-control" minlength="6" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cpCancelBtn" onclick="closeChangePwModal()">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu mật khẩu mới</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL QUÊN MẬT KHẨU (CÔNG KHAI) -->
+  <div class="modal-backdrop" id="forgotPwModalBackdrop">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <h3>Yêu cầu đặt lại mật khẩu</h3>
+        <button type="button" class="modal-close" onclick="closeForgotPwModal()">&times;</button>
+      </div>
+      <form onsubmit="submitForgotPwForm(event)">
+        <div class="modal-body">
+          <p style="font-size:13px;color:#475569;margin-bottom:12px;">
+            Vì lý do bảo mật, hệ thống không tự đặt lại mật khẩu công khai. Sau khi gửi yêu cầu, <strong>Văn phòng Hội</strong> sẽ xác minh qua SĐT/Zalo và cấp mã PIN tạm 6 số cho anh/chị.
+          </p>
+          <div class="form-group">
+            <label for="fpIdentifier">Mã hội viên (VD: HV0319) hoặc SĐT đăng ký *</label>
+            <input type="text" id="fpIdentifier" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="fpPhone">Số điện thoại / Zalo liên hệ lại</label>
+            <input type="text" id="fpPhone" class="form-control" placeholder="09xxxxxxxx">
+          </div>
+          <div class="form-group">
+            <label for="fpNote">Ghi chú (nếu có)</label>
+            <input type="text" id="fpNote" class="form-control" placeholder="VD: Quên mật khẩu đã đổi">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeForgotPwModal()">Đóng</button>
+          <button type="submit" class="btn btn-primary">Gửi yêu cầu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL QUẢN LÝ YÊU CẦU ĐẶT LẠI MẬT KHẨU (ADMIN / VĂN PHÒNG) -->
+  <div class="modal-backdrop" id="resetReqModalBackdrop">
+    <div class="modal" style="max-width:820px;">
+      <div class="modal-header">
+        <h3>Quản lý Yêu cầu đặt lại mật khẩu</h3>
+        <button type="button" class="modal-close" onclick="closeResetReqListModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form onsubmit="submitManualResetPw(event)" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#F8FAFC;padding:10px 12px;border-radius:10px;border:1px solid #E2E8F0;margin-bottom:14px;">
+          <strong style="font-size:13px;color:#7A1C1C;">Cấp PIN tạm trực tiếp:</strong>
+          <input type="text" id="manualResetMaHV" class="form-control" style="width:170px;padding:6px 10px;" placeholder="Nhập Mã HV (VD: HV0319)" required>
+          <button type="submit" class="btn btn-gold btn-sm">Tạo PIN tạm 6 số</button>
+        </form>
+        <div style="overflow-x:auto;">
+          <table style="min-width:680px;">
+            <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Mã HV</th>
+                <th>Họ và tên</th>
+                <th>SĐT / Zalo</th>
+                <th>Trạng thái / Ghi chú</th>
+                <th style="text-align:right;">Xử lý</th>
+              </tr>
+            </thead>
+            <tbody id="resetReqTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeResetReqListModal()">Đóng</button>
       </div>
     </div>
   </div>
