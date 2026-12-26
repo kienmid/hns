@@ -901,7 +901,7 @@
           <strong>Thông tin phát triển:</strong> Thiết kế &amp; lập trình bởi <strong>Nhạc sĩ Nguyễn Mai Kiên</strong> (Chi hội phó Chi hội Nhạc sĩ Quân đội tại Hà Nội).
         </div>
         <div>
-          Phiên bản <strong>v17 / index-v5</strong> • Hội Nhạc sĩ Việt Nam (2026–2031)
+          Phiên bản <strong>v18 / index-v7</strong> • Hội Nhạc sĩ Việt Nam (2026–2031)
         </div>
       </footer>
     </main>
@@ -2128,7 +2128,7 @@
 
     function buildVietQrPayload(bankBin, accountNumber, amountVnd, memoText) {
       const bin = String(bankBin || "970415").trim();
-      const acc = String(accountNumber || "110000001545").trim();
+      const acc = String(accountNumber || "119000015257").trim();
       const consumerInfo = tlvField("00", bin) + tlvField("01", acc);
       const merchantAccount = tlvField("00", "A000000727") + tlvField("01", consumerInfo) + tlvField("02", "QRIBFTTA");
 
@@ -2367,12 +2367,12 @@
     function refreshVietQrImage() {
       const amt = document.getElementById("qrFeeAmount").value;
       const memo = document.getElementById("qrTransferMemo").value;
-      const payload = buildVietQrPayload("970415", "110000001545", amt, memo);
+      const payload = buildVietQrPayload("970415", "119000015257", amt, memo);
       const canvas = document.getElementById("vietQrCanvas");
       try {
         MiniQR.renderToCanvas(canvas, payload);
       } catch (e) {
-        MiniQR.renderToCanvas(canvas, buildVietQrPayload("970415", "110000001545", amt, "HOI PHI HOI NHAC SI VIET NAM"));
+        MiniQR.renderToCanvas(canvas, buildVietQrPayload("970415", "119000015257", amt, "HOI PHI HOI NHAC SI VIET NAM"));
       }
     }
 
@@ -2424,7 +2424,7 @@
         year: document.getElementById("qrFeeYear").value,
         amount: document.getElementById("qrFeeAmount").value,
         memo: document.getElementById("qrTransferMemo").value.trim(),
-        bankAccount: "110000001545 - VietinBank (Cần cập nhật STK HNSVN)"
+        bankAccount: "119000015257 - VietinBank"
       };
       const roleNow = APP_STATE.user ? APP_STATE.user.role : "";
       if (roleNow !== "VAN_PHONG" && roleNow !== "ADMIN") {
@@ -2610,13 +2610,13 @@
           </div>
           <div class="qr-row">
             <span><strong>Ngân hàng:</strong></span>
-            <span>VietinBank (BIN 970415 — Cần kiểm tra lại)</span>
+            <span>VietinBank (BIN 970415)</span>
           </div>
           <div class="qr-row">
             <span><strong>Số tài khoản:</strong></span>
             <span>
-              <strong style="font-size:15px;color:#7A1C1C;" id="displayBankAcc">110000001545</strong>
-              <button type="button" class="btn btn-outline btn-sm" style="margin-left:6px;padding:3px 8px;font-size:12px;" onclick="copyTextValue('110000001545', 'Số tài khoản')">Sao chép STK</button>
+              <strong style="font-size:15px;color:#7A1C1C;" id="displayBankAcc">119000015257</strong>
+              <button type="button" class="btn btn-outline btn-sm" style="margin-left:6px;padding:3px 8px;font-size:12px;" onclick="copyTextValue('119000015257', 'Số tài khoản')">Sao chép STK</button>
             </span>
           </div>
           <div class="qr-row">
